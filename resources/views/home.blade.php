@@ -19,7 +19,6 @@
             <p class="text-gray-300">For Your Favorite Concerts and Events</p>
           </div>
         </div>
-
         <!-- Slide 2 -->
         <div class="swiper-slide relative group">
           <img src="{{ asset('slider2.jpg') }}" 
@@ -30,7 +29,6 @@
             <p class="text-gray-300">Discover Exciting Live Events</p>
           </div>
         </div>
-
         <!-- Slide 3 -->
         <div class="swiper-slide relative group">
           <img src="{{ asset('slider3.jpg') }}" 
@@ -69,9 +67,18 @@
     @forelse($events as $event)
       <div class="event-card bg-gray-900 rounded-2xl border border-yellow-500/30 shadow-lg w-full max-w-sm flex flex-col overflow-hidden transform transition duration-300 hover:shadow-yellow-400/30 hover:-translate-y-1"
            data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}">
-        <img src="{{ asset('storage/' . $event->poster) }}" 
-             alt="{{ $event->title }}" 
-             class="w-full aspect-square object-cover bg-gray-800">
+
+        {{-- Poster dengan fallback --}}
+        @if($event->poster && file_exists(public_path($event->poster)))
+          <img src="{{ asset($event->poster) }}" 
+               alt="{{ $event->title }}" 
+               class="w-full aspect-square object-cover bg-gray-800">
+        @else
+          <div class="w-full aspect-square bg-gray-700 flex items-center justify-center text-gray-400 text-sm">
+            Poster tidak tersedia
+          </div>
+        @endif
+
         <div class="flex flex-col flex-1 p-5">
           <h2 class="event-title text-lg font-bold text-white mb-1">{{ $event->title }}</h2>
           <p class="text-gray-400 text-sm mb-1"><i class="fa-solid fa-location-dot text-yellow-400 me-1"></i>{{ $event->location }}</p>
