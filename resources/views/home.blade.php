@@ -3,42 +3,37 @@
 @section('title', 'RSCTicket')
 
 @section('content')
-<div class="px-6 lg:px-16 xl:px-24 2xl:px-32 py-8 bg-black text-gray-100 font-sans fade-in">
+<style>
+  /* Tema Light Mode */
+  body { background-color: #f9f9f9; }
+  .text-orange { color: #ff8800 !important; }
+  .bg-orange { background-color: #ff8800 !important; }
+  .btn-orange-pill { background-color: #ff8800; color: #fff; border-radius: 50px; transition: all 0.3s ease; }
+  .btn-orange-pill:hover { background-color: #e67600; }
+  
+  /* Card event */
+  .event-card { background-color: #fff; border: 1px solid #ffd27f; }
+  .event-card:hover { box-shadow: 0 8px 20px rgba(255,136,0,0.3); transform: translateY(-4px); }
+
+  /* Grid poster tetap normal, tanpa blur */
+  .event-poster-grid { width: 100%; height: 220px; object-fit: cover; border-radius: 16px 16px 0 0; }
+</style>
+
+<div class="px-6 lg:px-16 xl:px-24 2xl:px-32 py-8 font-sans">
 
   <!-- 🔹 SLIDER BANNER -->
   <div class="mb-12" data-aos="fade-up" data-aos-duration="800">
-    <div class="swiper mySwiper rounded-2xl overflow-hidden shadow-2xl border border-yellow-500/40">
+    <div class="swiper mySwiper rounded-2xl overflow-hidden shadow-lg border border-orange/40">
       <div class="swiper-wrapper">
-        <!-- Slide 1 -->
-        <div class="swiper-slide relative group">
-          <img src="{{ asset('slider1.jpg') }}" 
-               class="w-full h-60 sm:h-72 md:h-[22rem] lg:h-[26rem] object-cover transition-transform duration-500 group-hover:scale-105" 
-               alt="Banner 1">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent flex flex-col justify-end p-6">
-            <h2 class="text-yellow-400 text-3xl font-bold mb-2">Find & Buy Tickets</h2>
-            <p class="text-gray-300">For Your Favorite Concerts and Events</p>
+        @foreach(['slider1.jpg'=>'Find & Buy Tickets','slider2.jpg'=>'Book Your Spot','slider3.jpg'=>'Unforgettable Experiences'] as $img=>$title)
+          <div class="swiper-slide relative group">
+            <img src="{{ asset($img) }}" class="w-full h-60 sm:h-72 md:h-[22rem] lg:h-[26rem] object-cover transition-transform duration-500 group-hover:scale-105" alt="{{ $title }}">
+            <div class="absolute inset-0 bg-gradient-to-t from-white/80 via-white/50 to-transparent flex flex-col justify-end p-6">
+              <h2 class="text-orange text-3xl font-bold mb-2">{{ $title }}</h2>
+              <p class="text-gray-600">For Your Favorite Concerts and Events</p>
+            </div>
           </div>
-        </div>
-        <!-- Slide 2 -->
-        <div class="swiper-slide relative group">
-          <img src="{{ asset('slider2.jpg') }}" 
-               class="w-full h-60 sm:h-72 md:h-[22rem] lg:h-[26rem] object-cover transition-transform duration-500 group-hover:scale-105" 
-               alt="Banner 2">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent flex flex-col justify-end p-6">
-            <h2 class="text-yellow-400 text-3xl font-bold mb-2">Book Your Spot</h2>
-            <p class="text-gray-300">Discover Exciting Live Events</p>
-          </div>
-        </div>
-        <!-- Slide 3 -->
-        <div class="swiper-slide relative group">
-          <img src="{{ asset('slider3.jpg') }}" 
-               class="w-full h-60 sm:h-72 md:h-[22rem] lg:h-[26rem] object-cover transition-transform duration-500 group-hover:scale-105" 
-               alt="Banner 3">
-          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent flex flex-col justify-end p-6">
-            <h2 class="text-yellow-400 text-3xl font-bold mb-2">Unforgettable Experiences</h2>
-            <p class="text-gray-300">Concerts, Festivals, and More</p>
-          </div>
-        </div>
+        @endforeach
       </div>
       <div class="swiper-pagination mt-2"></div>
     </div>
@@ -47,52 +42,45 @@
   <!-- 🔸 CTA: Cara Memesan -->
   <div class="mb-12" data-aos="fade-up" data-aos-duration="900" data-aos-delay="200">
     <a href="{{ url('/cara-memesan') }}" class="block transform transition duration-500 hover:scale-[1.02]">
-      <img src="{{ asset('banner-cara-memesan.png') }}" 
-           alt="Cara Memesan Tiket" 
-           class="rounded-2xl w-full object-cover shadow-2xl border border-yellow-500/40 hover:shadow-yellow-500/30">
+      <img src="{{ asset('banner-cara-memesan.png') }}" alt="Cara Memesan Tiket" class="rounded-2xl w-full object-cover shadow-lg border border-orange/40 hover:shadow-orange/30">
     </a>
   </div>
 
   <!-- 🔹 UPCOMING SHOWS -->
   <div id="upcoming-events" class="mb-6 text-center" data-aos="fade-right" data-aos-duration="800">
-    <h1 class="text-3xl font-extrabold text-yellow-400 mb-2 uppercase tracking-wide">
-      Upcoming Events
-    </h1>
-    <div class="h-1 w-24 bg-yellow-500 mx-auto rounded"></div>
-    <p class="text-gray-400 mt-3 text-sm">Find and buy tickets for your favorite concerts and live events</p>
+    <h1 class="text-3xl font-extrabold text-orange mb-2 uppercase tracking-wide">Upcoming Events</h1>
+    <div class="h-1 w-24 bg-orange mx-auto rounded"></div>
+    <p class="text-gray-600 mt-3 text-sm">Find and buy tickets for your favorite concerts and live events</p>
   </div>
 
   <!-- 🔹 Grid Event Card Dinamis -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 justify-items-center">
     @forelse($events as $event)
-      <div class="event-card bg-gray-900 rounded-2xl border border-yellow-500/30 shadow-lg w-full max-w-sm flex flex-col overflow-hidden transform transition duration-300 hover:shadow-yellow-400/30 hover:-translate-y-1"
+      <div class="event-card rounded-2xl shadow-lg w-full max-w-sm flex flex-col overflow-hidden transition duration-300"
            data-aos="fade-up" data-aos-delay="{{ $loop->index * 100 }}">
 
-        {{-- Poster dengan fallback --}}
+        {{-- Poster tanpa blur --}}
         @if($event->poster && file_exists(public_path($event->poster)))
-          <img src="{{ asset($event->poster) }}" 
-               alt="{{ $event->title }}" 
-               class="w-full aspect-square object-cover bg-gray-800">
+          <img src="{{ asset($event->poster) }}" alt="{{ $event->title }}" class="event-poster-grid">
         @else
-          <div class="w-full aspect-square bg-gray-700 flex items-center justify-center text-gray-400 text-sm">
+          <div class="w-full h-56 bg-gray-200 flex items-center justify-center text-gray-400 text-sm">
             Poster tidak tersedia
           </div>
         @endif
 
         <div class="flex flex-col flex-1 p-5">
-          <h2 class="event-title text-lg font-bold text-white mb-1">{{ $event->title }}</h2>
-          <p class="text-gray-400 text-sm mb-1"><i class="fa-solid fa-location-dot text-yellow-400 me-1"></i>{{ $event->location }}</p>
-          <p class="text-gray-400 text-sm mb-4"><i class="fa-solid fa-calendar text-yellow-400 me-1"></i>{{ \Carbon\Carbon::parse($event->date)->translatedFormat('d F Y') }}</p>
+          <h2 class="event-title text-lg font-bold text-gray-800 mb-1">{{ $event->title }}</h2>
+          <p class="text-gray-600 text-sm mb-1"><i class="fa-solid fa-location-dot text-orange me-1"></i>{{ $event->location }}</p>
+          <p class="text-gray-600 text-sm mb-4"><i class="fa-solid fa-calendar text-orange me-1"></i>{{ \Carbon\Carbon::parse($event->date)->translatedFormat('d F Y') }}</p>
           <div class="mt-auto">
-            <a href="{{ route('info.show', ['id' => $event->id]) }}"
-               class="inline-block px-5 py-2 bg-yellow-400 text-black font-semibold text-sm rounded-full shadow-md hover:bg-yellow-300 transition">
+            <a href="{{ route('info.show', ['id' => $event->id]) }}" class="btn-orange-pill inline-block px-5 py-2 text-sm font-semibold shadow-md">
               More Info
             </a>
           </div>
         </div>
       </div>
     @empty
-      <p class="text-gray-400 col-span-full text-center" data-aos="fade-up">Belum ada event yang tersedia.</p>
+      <p class="text-gray-600 col-span-full text-center" data-aos="fade-up">Belum ada event yang tersedia.</p>
     @endforelse
   </div>
 
