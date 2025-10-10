@@ -8,7 +8,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Models\TicketAttendee;
-use App\Models\Event; // pastikan di atas ada ini
+use App\Models\Event;
+use Carbon\Carbon;
 
 
 class DashboardController extends Controller
@@ -34,10 +35,8 @@ class DashboardController extends Controller
             })
             ->when($request->status, function ($q) use ($request) {
                 if ($request->status === 'sudah') {
-                    // Hanya yang punya transaction dan is_registered = true
                     $q->whereHas('transaction', fn($tq) => $tq->where('is_registered', true));
                 } elseif ($request->status === 'belum') {
-                    // Termasuk yang tidak punya transaction (atau punya transaksi tapi is_registered = false)
                     $q->where(function ($sub) {
                         $sub->whereDoesntHave('transaction')
                             ->orWhereHas('transaction', fn($tq) => $tq->where('is_registered', false));
@@ -58,30 +57,60 @@ class DashboardController extends Controller
         ]);
     }
 
-public function index(Request $request)
-{
-    $transactions = $this->getAllTransactionData($request);
+    // Halaman Dashboard - Rekapan & Statistik
+    public function index(Request $request)
+    {
+        // Total pembayaran paid
+        $totalPaidAmount = Transaction::where('payment_status', 'paid')->sum('total_amount');
 
-    // Ambil total pembayaran paid
-    $totalPaidAmount = Transaction::where('payment_status', 'paid')->sum('total_amount');
+        // Total count paid & unpaid
+        $totalPaidCount = Transaction::where('payment_status', 'paid')->count();
+        $totalUnpaidCount = Transaction::where('payment_status', 'unpaid')->count();
 
-    // Tambahan: total count paid & unpaid
-    $totalPaidCount = Transaction::where('payment_status', 'paid')->count();
-    $totalUnpaidCount = Transaction::where('payment_status', 'unpaid')->count();
+        // Total tiket terjual
+        $totalTicketsSold = TicketAttendee::whereHas('transaction', function($q) {
+            $q->where('payment_status', 'paid');
+        })->count();
 
-    // Ambil semua event untuk dropdown
-    $events = Event::orderBy('title', 'asc')->get();
+        // Ambil semua event untuk dropdown
+        $events = Event::orderBy('title', 'asc')->get();
 
-    return view('admin.admin-dashboard', compact(
-        'transactions',
-        'totalPaidAmount',
-        'events',
-        'totalPaidCount',
-        'totalUnpaidCount'
-    ));
-}
+        // Data untuk grafik penjualan per bulan (6 bulan terakhir)
+        $salesChart = $this->getSalesChartData();
 
+        // Top 5 event berdasarkan penjualan
+        $topEvents = $this->getTopEvents();
 
+        return view('admin.admin-dashboard', compact(
+            'totalPaidAmount',
+            'totalPaidCount',
+            'totalUnpaidCount',
+            'totalTicketsSold',
+            'events',
+            'salesChart',
+            'topEvents'
+        ));
+    }
+
+    // Halaman Transaksi - Daftar Transaksi
+    public function transaksi(Request $request)
+    {
+        $transactions = $this->getAllTransactionData($request);
+
+        // Total count paid & unpaid untuk filter
+        $totalPaidCount = Transaction::where('payment_status', 'paid')->count();
+        $totalUnpaidCount = Transaction::where('payment_status', 'unpaid')->count();
+
+        // Ambil semua event untuk dropdown
+        $events = Event::orderBy('title', 'asc')->get();
+
+        return view('admin.admin-transaksi', compact(
+            'transactions',
+            'events',
+            'totalPaidCount',
+            'totalUnpaidCount'
+        ));
+    }
 
     public function getAllTransactionData(Request $request)
     {
@@ -121,7 +150,7 @@ public function index(Request $request)
         if ($sortBy && in_array($sortBy, $allowedSorts)) {
             if ($sortBy === 'event_title') {
                 $transactions->join('events', 'transactions.event_id', '=', 'events.id')
-                    ->addSelect('transactions.*') // Ambil semua kolom transactions
+                    ->addSelect('transactions.*')
                     ->orderBy('events.title', 'asc');
             } elseif ($sortBy !== 'name') {
                 $transactions->orderBy($sortBy, 'asc');
@@ -138,6 +167,44 @@ public function index(Request $request)
         }
 
         return $transactions;
+    }
+
+    // Helper: Data grafik penjualan per bulan
+    private function getSalesChartData()
+    {
+        $months = [];
+        $amounts = [];
+        
+        for ($i = 5; $i >= 0; $i--) {
+            $date = Carbon::now()->subMonths($i);
+            $months[] = $date->format('M Y');
+            
+            $amount = Transaction::where('payment_status', 'paid')
+                ->whereYear('paid_time', $date->year)
+                ->whereMonth('paid_time', $date->month)
+                ->sum('total_amount');
+                
+            $amounts[] = $amount;
+        }
+
+        return [
+            'labels' => $months,
+            'data' => $amounts
+        ];
+    }
+
+    // Helper: Top 5 event berdasarkan penjualan
+    private function getTopEvents()
+    {
+        return Event::withCount(['transactions' => function($q) {
+            $q->where('payment_status', 'paid');
+        }])
+        ->withSum(['transactions' => function($q) {
+            $q->where('payment_status', 'paid');
+        }], 'total_amount')
+        ->orderByDesc('transactions_sum_total_amount')
+        ->limit(5)
+        ->get();
     }
 
     public function exportPDF(Request $request)
@@ -199,48 +266,41 @@ public function index(Request $request)
         
     } 
 
-public function regenerateQR($id)
-{
-    $transaction = Transaction::find($id);
+    public function regenerateQR($id)
+    {
+        $transaction = Transaction::find($id);
 
-    if (!$transaction) {
-        return back()->with('error', 'Transaksi tidak ditemukan.');
-    }
+        if (!$transaction) {
+            return back()->with('error', 'Transaksi tidak ditemukan.');
+        }
 
-    try {
-        // Panggil fungsi existing untuk generate QR ulang
-        app(\App\Http\Controllers\WebhookController::class)->generateTicketQRCode($transaction);
-
-        return back()->with('success', 'QR Code untuk transaksi #'.$transaction->id.' berhasil digenerate ulang.');
-    } catch (\Exception $e) {
-        \Log::error('Gagal generate ulang QR: '.$e->getMessage());
-        return back()->with('error', 'Gagal generate ulang QR.');
-    }
-}
-
-
-public function regenerateAllQR()
-{
-    $transactions = Transaction::where('payment_status', 'paid')->get();
-    $success = 0;
-    $failed = 0;
-
-    foreach ($transactions as $transaction) {
         try {
-            // Gunakan fungsi existing
             app(\App\Http\Controllers\WebhookController::class)->generateTicketQRCode($transaction);
-            $success++;
+            return back()->with('success', 'QR Code untuk transaksi #'.$transaction->id.' berhasil digenerate ulang.');
         } catch (\Exception $e) {
-            \Log::error("Gagal regenerate QR untuk transaksi ID {$transaction->id}: " . $e->getMessage());
-            $failed++;
+            \Log::error('Gagal generate ulang QR: '.$e->getMessage());
+            return back()->with('error', 'Gagal generate ulang QR.');
         }
     }
 
-    return redirect()
-        ->route('admin.dashboard')
-        ->with('success', "QR Code berhasil diregenerate ulang. Sukses: {$success}, Gagal: {$failed}");
+    public function regenerateAllQR()
+    {
+        $transactions = Transaction::where('payment_status', 'paid')->get();
+        $success = 0;
+        $failed = 0;
+
+        foreach ($transactions as $transaction) {
+            try {
+                app(\App\Http\Controllers\WebhookController::class)->generateTicketQRCode($transaction);
+                $success++;
+            } catch (\Exception $e) {
+                \Log::error("Gagal regenerate QR untuk transaksi ID {$transaction->id}: " . $e->getMessage());
+                $failed++;
+            }
+        }
+
+        return redirect()
+            ->route('admin.transaksi')
+            ->with('success', "QR Code berhasil diregenerate ulang. Sukses: {$success}, Gagal: {$failed}");
+    }
 }
-
-
-
-};

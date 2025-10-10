@@ -11,8 +11,17 @@ class VerifyCsrfToken extends Middleware
      *
      * @var array
      */
+// protected $except = [
+//     'api/xendit/webhook',
+
+
+    
+// ];
+
+
 protected $except = [
-    'api/xendit/webhook',
+    '/api/midtrans/callback',
 ];
+
 
 }

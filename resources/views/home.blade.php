@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'RSCTicket')
+@section('title', 'ConcertGo - Home')
 
 @section('content')
 <style>

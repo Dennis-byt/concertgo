@@ -101,15 +101,38 @@
             Batalkan
           </button>
         </form>
-        <form action="{{ route('ticket.pay', $transaction->id) }}" method="POST">
-          @csrf
-          <button type="submit" class="btn-orange-pill px-4">
-            Bayar Sekarang
-          </button>
-        </form>
+
+        {{-- Tombol Bayar Sekarang dengan Midtrans Snap --}}
+        <button id="pay-button" type="button" class="btn-orange-pill px-4">
+          Bayar Sekarang
+        </button>
       </div>
       @endif
     </div>
   </div>
 </div>
+
+{{-- Midtrans Snap.js --}}
+@if(isset($snapToken))
+<script type="text/javascript"
+    src="https://app.sandbox.midtrans.com/snap/snap.js"
+    data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}">
+</script>
+
+<script type="text/javascript">
+document.getElementById('pay-button').onclick = function () {
+    snap.pay('{{ $snapToken }}', {
+        onSuccess: function(result){
+            window.location.href = "{{ route('ticket.success', ['id' => $transaction->id]) }}";
+        },
+        onPending: function(result){
+            alert('Menunggu pembayaran Anda.');
+        },
+        onError: function(result){
+            window.location.href = "{{ route('ticket.failed', ['id' => $transaction->id]) }}";
+        }
+    });
+};
+</script>
+@endif
 @endsection

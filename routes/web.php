@@ -10,11 +10,9 @@ use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\MerchController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\AdminMerchController;
 use App\Http\Controllers\GoogleController;
-use App\Http\Controllers\DashboardMerchController;
 
 
 /*
@@ -86,15 +84,15 @@ Route::post('/absensi/batal/{id}', [AdminController::class, 'batalAbsen'])->name
 // MERCH ROUTES
 // ====================
 
-Route::get('/merchandise/{event_id}', [MerchController::class, 'index'])->name('merchandise.index');
-Route::get('/merch/payment/{id}', [MerchController::class, 'processPayment'])->name('merch.payment');
+// Route::get('/merchandise/{event_id}', [MerchController::class, 'index'])->name('merchandise.index');
+// Route::get('/merch/payment/{id}', [MerchController::class, 'processPayment'])->name('merch.payment');
 
-Route::get('/merch', [MerchController::class, 'index'])->name('merch.index');
-Route::post('/merch/checkout', [MerchController::class, 'checkout'])->name('merch.checkout');
-Route::post('/merch/preview', [MerchController::class, 'preview'])->name('merch.preview');
+// Route::get('/merch', [MerchController::class, 'index'])->name('merch.index');
+// Route::post('/merch/checkout', [MerchController::class, 'checkout'])->name('merch.checkout');
+// Route::post('/merch/preview', [MerchController::class, 'preview'])->name('merch.preview');
 
-Route::get('/merch/success/{id}', [MerchController::class, 'success'])->name('merch.success');
-Route::get('/merch/failed/{id}', [MerchController::class, 'failed'])->name('merch.failed');
+// Route::get('/merch/success/{id}', [MerchController::class, 'success'])->name('merch.success');
+// Route::get('/merch/failed/{id}', [MerchController::class, 'failed'])->name('merch.failed');
 
 
 // Optional: kalau memang mau render view langsung
@@ -117,6 +115,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/dashboard/export-excel', [DashboardController::class, 'exportSimpleExcel'])->name('admin.dashboard.export.excel');
     Route::get('/admin/dashboard/export-pdf', [DashboardController::class, 'exportPDF'])->name('admin.dashboard.export.pdf');
 
+    Route::get('/admin/transaksi', [DashboardController::class, 'transaksi'])->name('admin.transaksi');
+
     // Logout
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
@@ -124,11 +124,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/transactions/{id}/regenerate-qr', [DashboardController::class, 'regenerateQR'])->name('admin.transactions.regenerateQR');
     Route::post('/admin/transactions/regenerate-qr', [DashboardController::class, 'regenerateAllQR'])->name('admin.transactions.regenerate-qr');
     
-    Route::get('/admin/merch/dashboard', [DashboardMerchController::class, 'index'])->name('admin.merch.dashboard');
-    Route::get('/admin/merch/dashboard/export-excel', [DashboardMerchController::class, 'exportSimpleExcel'])->name('admin.merch.dashboard.export.excel');
-    Route::get('/admin/merch/dashboard/export-pdf', [DashboardMerchController::class, 'exportPDF'])->name('admin.merch.dashboard.export.pdf');
-    Route::post('/admin/merch/transactions/{id}/regenerate-qr', [DashboardMerchController::class, 'regenerateQR'])->name('admin.merch.transactions.regenerateQR');
-    Route::post('/admin/merch/transactions/regenerate-qr', [DashboardMerchController::class, 'regenerateAllQR'])->name('admin.merch.transactions.regenerate-qr');
+    // Route::get('/admin/merch/dashboard', [DashboardMerchController::class, 'index'])->name('admin.merch.dashboard');
+    // Route::get('/admin/merch/dashboard/export-excel', [DashboardMerchController::class, 'exportSimpleExcel'])->name('admin.merch.dashboard.export.excel');
+    // Route::get('/admin/merch/dashboard/export-pdf', [DashboardMerchController::class, 'exportPDF'])->name('admin.merch.dashboard.export.pdf');
+    // Route::post('/admin/merch/transactions/{id}/regenerate-qr', [DashboardMerchController::class, 'regenerateQR'])->name('admin.merch.transactions.regenerateQR');
+    // Route::post('/admin/merch/transactions/regenerate-qr', [DashboardMerchController::class, 'regenerateAllQR'])->name('admin.merch.transactions.regenerate-qr');
 
     // Tickets
     Route::get('/tickets/{kode}', [TicketController::class, 'show'])->name('tickets.show');
@@ -154,15 +154,15 @@ Route::middleware('auth')->group(function () {
 
 
     // Admin Merch
-    Route::get('/admin/merch', [AdminMerchController::class, 'index'])->name('admin.merch.index');
-    Route::post('/admin/merch', [AdminMerchController::class, 'store'])->name('admin.merch.store');
-    Route::get('/admin/merch/{id}', [AdminMerchController::class, 'show'])->name('admin.merch.show'); // detail produk (JSON, untuk modal)
-    Route::put('/admin/merch/{id}', [AdminMerchController::class, 'update'])->name('admin.merch.update');
-    Route::delete('/admin/merch/{id}', [AdminMerchController::class, 'destroy'])->name('admin.merch.destroy');
-    Route::get('/admin/merch/{id}/edit', [AdminMerchController::class, 'edit'])->name('admin.merch.edit');
-    // Merch QR
-    Route::get('/guest/merch/qr/{kode_unik}', [MerchController::class, 'showQr'])
-    ->name('guests.merch.qr');
+    // Route::get('/admin/merch', [AdminMerchController::class, 'index'])->name('admin.merch.index');
+    // Route::post('/admin/merch', [AdminMerchController::class, 'store'])->name('admin.merch.store');
+    // Route::get('/admin/merch/{id}', [AdminMerchController::class, 'show'])->name('admin.merch.show'); // detail produk (JSON, untuk modal)
+    // Route::put('/admin/merch/{id}', [AdminMerchController::class, 'update'])->name('admin.merch.update');
+    // Route::delete('/admin/merch/{id}', [AdminMerchController::class, 'destroy'])->name('admin.merch.destroy');
+    // Route::get('/admin/merch/{id}/edit', [AdminMerchController::class, 'edit'])->name('admin.merch.edit');
+    // // Merch QR
+    // Route::get('/guest/merch/qr/{kode_unik}', [MerchController::class, 'showQr'])
+    // ->name('guests.merch.qr');
 
 
     Route::get('/qrcodes/{filename}', function ($filename) {

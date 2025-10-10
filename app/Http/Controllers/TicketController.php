@@ -6,12 +6,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Xendit\Xendit;
-use Xendit\Invoice;
-
+use Midtrans\Config;
+use Midtrans\Snap;
 
 class TicketController extends Controller
 {
+
     public function form(Request $request)
     {
         $eventId = $request->query('event_id');
@@ -32,7 +32,6 @@ class TicketController extends Controller
 
     public function store(Request $request)
     {
-        // ambil event dari salah satu ticket
         $firstTicket = DB::table('tickets')->where('id', $request->ticket_id[0] ?? null)->first();
         if (!$firstTicket) {
             return back()->with('error', 'Tiket tidak ditemukan.')->withInput();
@@ -43,7 +42,6 @@ class TicketController extends Controller
             return back()->with('error', 'Event tidak ditemukan.')->withInput();
         }
 
-        // ✅ validasi
         $request->validate([
             'email' => [
                 'required', 'email',
@@ -76,7 +74,6 @@ class TicketController extends Controller
         try {
             $total = 0;
 
-            // kurangi stok sesuai tiap ticket_id & qty
             foreach ($request->ticket_id as $i => $ticketId) {
                 $ticket = DB::table('tickets')->where('id', $ticketId)->lockForUpdate()->first();
 
@@ -89,7 +86,6 @@ class TicketController extends Controller
                     return back()->with('error', "Stok tiket {$ticket->name} tidak mencukupi.")->withInput();
                 }
 
-                // update stok
                 DB::table('tickets')->where('id', $ticketId)
                     ->update(['stock' => $ticket->stock - $qty]);
 
@@ -102,24 +98,23 @@ class TicketController extends Controller
                 'email'          => $request->email,
                 'checkout_time'  => now(),
                 'payment_status' => $total == 0 ? 'paid' : 'unpaid',
-                'kode_unik'      => strtoupper(Str::random(10)), // 👈 generate kode unik
+                'kode_unik'      => strtoupper(Str::random(10)),
                 'total_amount'   => $total,
                 'created_at'     => now(),
                 'updated_at'     => now()
             ]);
 
-            // simpan data peserta (pakai urutan order visitor)
             foreach ($request->name as $i => $name) {
                 DB::table('ticket_attendees')->insert([
                     'transaction_id' => $transactionId,
-                    'ticket_id'      => $request->ticket_id[$i],
+                    'ticket_id'      => $request->ticket_id[0],
                     'name'           => $name,
                     'phone_number'   => $request->phone[$i] ?? null,
                 ]);
             }
 
+            // Jika transaksi gratis
             if ($total == 0) {
-                // transaksi gratis → langsung paid
                 $transaction = \App\Models\Transaction::find($transactionId);
                 $transaction->payment_status = 'paid';
                 $transaction->paid_time = now();
@@ -133,36 +128,72 @@ class TicketController extends Controller
                     ->with('success', 'Pendaftaran berhasil. Tiket telah dikirim.');
             }
 
-            // Tiket berbayar → proses Xendit
-            Xendit::setApiKey(env('XENDIT_API_KEY'));
-            $externalId = 'trx-' . $transactionId . '-' . time();
-            $params = [
-                'external_id'         => $externalId,
-                'payer_email'         => $request->email,
-                'description'         => 'Pembelian Tiket ' . $event->title,
-                'amount'              => $total,
-                'success_redirect_url'=> route('ticket.success', ['id' => $transactionId]),
-                'failure_redirect_url'=> route('ticket.failed', ['id' => $transactionId]),
-                'currency'            => 'IDR',
-                'invoice_duration'    => 15 * 60,
-                'payment_methods'     => ['QRIS'],
+            // ==== Proses pembayaran Midtrans ====
+            $orderId = 'TRX-' . $transactionId . '-' . time();
 
+            $params = [
+                'transaction_details' => [
+                    'order_id' => $orderId,
+                    'gross_amount' => $total,
+                ],
+                'customer_details' => [
+                    'email' => $request->email,
+                ],
+                'item_details' => [
+                    [
+                        'id' => 'TICKET-' . $event->id,
+                        'price' => $total,
+                        'quantity' => 1,
+                        'name' => 'Pembelian Tiket ' . $event->title,
+                    ]
+                ],
+                'callbacks' => [
+                    'finish' => route('ticket.success', ['id' => $transactionId]),
+                    'error'  => route('ticket.failed', ['id' => $transactionId]),
+                ]
             ];
 
-            $invoice = Invoice::create($params);
-            DB::table('transactions')->where('id', $transactionId)->update([
-                'xendit_invoice_url' => $invoice['invoice_url'],
-                'xendit_invoice_id'  => $invoice['id'],
-            ]);
 
-            DB::commit();
-            return redirect()->route('ticket.payment', ['id' => $transactionId]);
+        // 🔹 Log konfigurasi Midtrans
+        // Di dalam store(), sebelum Snap::getSnapToken()
+        \Midtrans\Config::$serverKey = config('midtrans.server_key');
+        \Midtrans\Config::$isProduction = config('midtrans.is_production');
+        \Midtrans\Config::$isSanitized = config('midtrans.is_sanitized');
+        \Midtrans\Config::$is3ds = config('midtrans.is_3ds');
 
+        Log::info('Midtrans Config:', [
+            'serverKey' => \Midtrans\Config::$serverKey,
+            'isProduction' => \Midtrans\Config::$isProduction,
+            'isSanitized' => \Midtrans\Config::$isSanitized,
+            'is3ds' => \Midtrans\Config::$is3ds,
+            'orderParams' => $params,
+        ]);
+
+        try {
+            $snapToken = Snap::getSnapToken($params);
+            Log::info('Snap token generated successfully', ['snapToken' => $snapToken]);
         } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('Error saat checkout: '.$e->getMessage());
-            return back()->with('error', 'DB Error: '.$e->getMessage());
+            Log::error('Midtrans Snap error: ' . $e->getMessage(), [
+                'serverKey' => \Midtrans\Config::$serverKey,
+                'isProduction' => \Midtrans\Config::$isProduction,
+                'orderParams' => $params
+            ]);
+            throw $e;
         }
+
+        DB::table('transactions')->where('id', $transactionId)->update([
+            'midtrans_token' => $snapToken,
+            'midtrans_order_id' => $orderId,
+        ]);
+
+        DB::commit();
+        return redirect()->route('ticket.payment', ['id' => $transactionId]);
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+        Log::error('Error saat checkout: ' . $e->getMessage());
+        return back()->with('error', 'DB Error: ' . $e->getMessage());
+    }
     }
 
     public function payment($id)
@@ -182,43 +213,9 @@ class TicketController extends Controller
 
         $hargaTiket = $ticket ? $ticket->price : 0;
         $totalBayar = $transaction->total_amount;
+        $snapToken = $transaction->midtrans_token;
 
-        return view('ticket.payment', compact('transaction', 'details', 'hargaTiket', 'totalBayar'));
-    }
-
-    public function processPayment($id)
-    {
-        $transaction = DB::table('transactions')->find($id);
-        if (!$transaction) {
-            abort(404, 'Transaksi tidak ditemukan');
-        }
-
-        $email = $transaction->email;
-
-        Xendit::setApiKey(env('XENDIT_API_KEY'));
-
-        $externalId = 'trx-' . $transaction->id . '-' . time();
-        $params = [
-            'external_id'         => $externalId,
-            'payer_email'         => $email,
-            'description'         => 'Pembelian Tiket Event',
-            'amount'              => $transaction->total_amount,
-            'success_redirect_url'=> route('ticket.success', ['id' => $transaction->id]),
-            'failure_redirect_url'=> route('ticket.failed', ['id' => $transaction->id]),
-            'currency'            => 'IDR',
-            'invoice_duration'    => 15 * 60,
-            'payment_methods'     => ['QRIS'],
-            'kode_unik'           => strtoupper(Str::random(10)), 
-        ];
-
-        $invoice = Invoice::create($params);
-
-        DB::table('transactions')->where('id', $transaction->id)->update([
-            'xendit_invoice_url' => $invoice['invoice_url'],
-            'xendit_invoice_id'  => $invoice['id'],
-        ]);
-
-        return redirect($invoice['invoice_url']);
+        return view('ticket.payment', compact('transaction', 'details', 'hargaTiket', 'totalBayar', 'snapToken'));
     }
 
     public function cancel($id)
@@ -262,7 +259,7 @@ class TicketController extends Controller
         $details = DB::table('ticket_attendees')->where('transaction_id', $id)->get();
 
         if ($transaction->payment_status !== 'paid') {
-            $hargaTiket = $details->isNotEmpty() ? 50000 : 0; 
+            $hargaTiket = $details->isNotEmpty() ? 50000 : 0;
             $totalBayar = $transaction->total_amount;
 
             return view('ticket.payment', [
