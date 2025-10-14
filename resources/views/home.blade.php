@@ -27,7 +27,7 @@
       <div class="swiper-wrapper">
         @foreach(['slider1.jpg'=>'Find & Buy Tickets','slider2.jpg'=>'Book Your Spot','slider3.jpg'=>'Unforgettable Experiences'] as $img=>$title)
           <div class="swiper-slide relative group">
-            <img src="{{ asset($img) }}" class="w-full h-60 sm:h-72 md:h-[22rem] lg:h-[26rem] object-cover transition-transform duration-500 group-hover:scale-105" alt="{{ $title }}">
+            <img src="{{ asset($img) }}" class="w-full h-56 sm:h-64 md:h-72 lg:h-80 object-cover transition-transform duration-500 group-hover:scale-105" alt="{{ $title }}">
             <div class="absolute inset-0 bg-gradient-to-t from-white/80 via-white/50 to-transparent flex flex-col justify-end p-6">
               <h2 class="text-orange text-3xl font-bold mb-2">{{ $title }}</h2>
               <p class="text-gray-600">For Your Favorite Concerts and Events</p>
@@ -39,12 +39,12 @@
     </div>
   </div>
 
-  <!-- 🔸 CTA: Cara Memesan -->
+  <!-- 🔸 CTA: Cara Memesan
   <div class="mb-12" data-aos="fade-up" data-aos-duration="900" data-aos-delay="200">
     <a href="{{ url('/cara-memesan') }}" class="block transform transition duration-500 hover:scale-[1.02]">
       <img src="{{ asset('banner-cara-memesan.png') }}" alt="Cara Memesan Tiket" class="rounded-2xl w-full object-cover shadow-lg border border-orange/40 hover:shadow-orange/30">
     </a>
-  </div>
+  </div> -->
 
   <!-- 🔹 UPCOMING SHOWS -->
   <div id="upcoming-events" class="mb-6 text-center" data-aos="fade-right" data-aos-duration="800">
@@ -90,12 +90,10 @@
 <script>
   const swiper = new Swiper('.mySwiper', {
     loop: true,
-    slidesPerView: 2,
-    spaceBetween: 16,
-    slidesPerGroup: 1,
+    slidesPerView: 1,
+    spaceBetween: 0,
     autoplay: { delay: 4000 },
     pagination: { el: '.swiper-pagination', clickable: true },
-    breakpoints: { 0: { slidesPerView: 1 }, 768: { slidesPerView: 2 } }
   });
 </script>
 

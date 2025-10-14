@@ -48,39 +48,53 @@
     @yield('content')
   </main>
 
-  <!-- Footer -->
-  <footer class="bg-gray-800 text-white pt-8 pb-4 mt-12">
-    <div class="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
-      
-      <!-- Logo & Deskripsi -->
-      <div>
-        <h3 class="text-xl font-bold mb-2">
-          <a href="{{ url('/') }}" >ConcertGo</a>
-        </h3>
+<!-- Footer -->
+<footer class="bg-gray-100 text-gray-800 pt-8 pb-4 mt-12 dark:bg-gray-900 dark:text-gray-200 transition-colors duration-500">
+  <div class="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
+    
+    <!-- Logo & Deskripsi -->
+    <div>
+      <h3 class="text-xl font-bold mb-2">
+        <a href="{{ url('/') }}" class="hover:text-indigo-500 transition-colors">ConcertGo</a>
+      </h3>
 
-        <p class="text-sm text-gray-400 mb-2">Platform pembelian tiket konser terpercaya dan mudah digunakan.</p>
-        <p class="text-sm text-gray-400">📧 <a href="mailto:rscsosmed@gmail.com" class="hover:text-white">concertgo@gmail.com</a></p>
-        <p class="text-sm text-gray-400">📞 <a href="tel:+6285230088828" class="hover:text-white">+6285230088828</a></p>
-      </div>
-
-      <!-- Navigasi -->
-      <div>
-        <h4 class="font-semibold mb-2">Informasi</h4>
-        <ul class="space-y-1 text-sm text-gray-400">
-          <li><a href="{{ url('/about-us') }}" class="hover:text-white">Tentang Kami</a></li>
-          <li><a href="{{ url('/privacy-policy') }}" class="hover:text-white">Kebijakan Privasi</a></li>
-          <li><a href="{{ url('/terms') }}" class="hover:text-white">Syarat & Ketentuan</a></li>
-        </ul>
-      </div>
-
-      <!-- Sosial Media -->
-
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">
+        Platform pembelian tiket konser terpercaya dan mudah digunakan.
+      </p>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        📧 <a href="mailto:concertgo@gmail.com" class="hover:text-indigo-500">concertgo@gmail.com</a>
+      </p>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        📞 <a href="tel:+6285230088828" class="hover:text-indigo-500">+6285230088828</a>
+      </p>
     </div>
 
-    <div class="text-center text-sm text-gray-500 mt-8 border-t border-gray-700 pt-4">
-      &copy; {{ date('Y') }} ConcertGo. All rights reserved.
+    <!-- Navigasi -->
+    <div>
+      <h4 class="font-semibold mb-2">Informasi</h4>
+      <ul class="space-y-1 text-sm text-gray-500 dark:text-gray-400">
+        <li><a href="{{ url('/about-us') }}" class="hover:text-indigo-500 transition-colors">Tentang Kami</a></li>
+        <li><a href="{{ url('/privacy-policy') }}" class="hover:text-indigo-500 transition-colors">Kebijakan Privasi</a></li>
+        <li><a href="{{ url('/terms') }}" class="hover:text-indigo-500 transition-colors">Syarat & Ketentuan</a></li>
+      </ul>
     </div>
-  </footer>
+
+    <!-- Sosial Media -->
+    <div>
+      <h4 class="font-semibold mb-2">Ikuti Kami</h4>
+      <div class="flex space-x-4 text-xl text-gray-500 dark:text-gray-400">
+        <a href="#" class="hover:text-indigo-500"><i class="fab fa-facebook"></i></a>
+        <a href="#" class="hover:text-indigo-500"><i class="fab fa-instagram"></i></a>
+        <a href="#" class="hover:text-indigo-500"><i class="fab fa-twitter"></i></a>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="text-center text-sm text-gray-500 dark:text-gray-400 mt-8 border-t border-gray-200 dark:border-gray-700 pt-4">
+    &copy; {{ date('Y') }} ConcertGo. All rights reserved.
+  </div>
+</footer>
 
 
   @stack('scripts')

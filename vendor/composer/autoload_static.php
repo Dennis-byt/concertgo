@@ -625,6 +625,7 @@ class ComposerStaticInit1595a57ed19bfcff4b1f5b2716878312
         'App\\Exports\\TransactionExport' => __DIR__ . '/../..' . '/app/Exports/TransactionExport.php',
         'App\\Http\\Controllers\\AbsensiController' => __DIR__ . '/../..' . '/app/Http/Controllers/AbsensiController.php',
         'App\\Http\\Controllers\\AdminController' => __DIR__ . '/../..' . '/app/Http/Controllers/AdminController.php',
+        'App\\Http\\Controllers\\AdminEventController' => __DIR__ . '/../..' . '/app/Http/Controllers/AdminEventController.php',
         'App\\Http\\Controllers\\AdminMerchController' => __DIR__ . '/../..' . '/app/Http/Controllers/AdminMerchController.php',
         'App\\Http\\Controllers\\Controller' => __DIR__ . '/../..' . '/app/Http/Controllers/Controller.php',
         'App\\Http\\Controllers\\DashboardController' => __DIR__ . '/../..' . '/app/Http/Controllers/DashboardController.php',

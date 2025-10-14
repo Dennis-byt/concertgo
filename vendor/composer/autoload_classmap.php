@@ -9,6 +9,7 @@ return array(
     'App\\Exports\\TransactionExport' => $baseDir . '/app/Exports/TransactionExport.php',
     'App\\Http\\Controllers\\AbsensiController' => $baseDir . '/app/Http/Controllers/AbsensiController.php',
     'App\\Http\\Controllers\\AdminController' => $baseDir . '/app/Http/Controllers/AdminController.php',
+    'App\\Http\\Controllers\\AdminEventController' => $baseDir . '/app/Http/Controllers/AdminEventController.php',
     'App\\Http\\Controllers\\AdminMerchController' => $baseDir . '/app/Http/Controllers/AdminMerchController.php',
     'App\\Http\\Controllers\\Controller' => $baseDir . '/app/Http/Controllers/Controller.php',
     'App\\Http\\Controllers\\DashboardController' => $baseDir . '/app/Http/Controllers/DashboardController.php',
