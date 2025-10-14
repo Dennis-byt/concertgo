@@ -36,4 +36,9 @@ class Event extends Model
         return $this->hasMany(Ticket::class);
     }
 
+        public function transactions()
+    {
+        return $this->hasMany(Transaction::class, 'event_id');
+    }
+
 }

@@ -29,21 +29,27 @@
             <li>
                 <a href="{{ route('admin.dashboard') }}" 
                    class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors duration-200 @if(request()->routeIs('admin.dashboard')) border-b-2 border-blue-600 text-blue-600 pb-1 @endif">
-                    Transaksi Tiket
+                    Dashboard
                 </a>
             </li>
-            <li>
-                <a href="{{ route('admin.absensi') }}" 
-                   class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors duration-200 @if(request()->routeIs('admin.absensi')) border-b-2 border-blue-600 text-blue-600 pb-1 @endif">
-                    Absensi
-                </a>
-            </li>
-            <li>
+                <li>
                 <a href="{{ route('admin.event.index') }}" 
                    class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors duration-200 @if(request()->routeIs('admin.event.index')) border-b-2 border-blue-600 text-blue-600 pb-1 @endif">
                     Kelola Event
                 </a>
             </li>
+                <li>
+                <a href="{{ route('admin.transaksi') }}" 
+                class="{{ request()->routeIs('admin.transaksi') ? 'active' : '' }}">
+                    Transaksi
+                </a>
+            </li>
+            {{-- <li>
+                <a href="{{ route('admin.absensi') }}" 
+                   class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors duration-200 @if(request()->routeIs('admin.absensi')) border-b-2 border-blue-600 text-blue-600 pb-1 @endif">
+                    Absensi
+                </a>
+            </li> --}}
         </ul>
     </nav>
 

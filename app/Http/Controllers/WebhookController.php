@@ -4,14 +4,19 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Transaction;
+use App\Models\TransactionMerch;
 use Illuminate\Support\Facades\Log;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\TicketEmail;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use App\Mail\TicketWithPDF;
+use App\Mail\MerchInvoiceWithPDF;
 
 class WebhookController extends Controller
 {
+    /**
+     * 🔹 Generate QR Code untuk tiket
+     */
     public function generateTicketQRCode($transaction)
     {
         try {
@@ -24,71 +29,23 @@ class WebhookController extends Controller
             $qrFileName = 'ticket_' . $transaction->kode_unik . '.png';
             $qrFullPath = $qrPath . '/' . $qrFileName;
 
-            QrCode::format('png')
-                ->size(300)
-                ->generate($qrData, $qrFullPath);
+            QrCode::format('png')->size(300)->generate($qrData, $qrFullPath);
 
             $transaction->qr_code = 'qrcodes/' . $qrFileName;
             $transaction->save();
 
-            Log::info('QR Code generated and saved', [
-                'transaction_id' => $transaction->id
-            ]);
+            Log::info('QR Code generated for ticket', ['transaction_id' => $transaction->id]);
         } catch (\Exception $e) {
-            Log::error('Failed to generate QR Code', [
+            Log::error('Failed to generate ticket QR Code', [
                 'error' => $e->getMessage(),
                 'transaction_id' => $transaction->id
             ]);
         }
     }
 
-    public function handleCallback(Request $request)
-{
-    $data = $request->all();
-    Log::info('Xendit Webhook Received:', $data);
-
-    if (!isset($data['id']) || !isset($data['status'])) {
-        return response()->json(['message' => 'Invalid webhook data'], 400);
-    }
-
-    if (strtoupper($data['status']) === 'PAID') {
-        // 🔹 cek transaksi tiket 
-        $transaction = \App\Models\Transaction::where('xendit_invoice_id', trim($data['id']))->first();
-        if ($transaction) {
-            $transaction->update([
-                'payment_status' => 'paid',
-                'paid_time' => now(),
-            ]);
-
-            $this->generateTicketQRCode($transaction);
-            $this->sendTicketEmail($transaction);
-
-            return response()->json(['message' => 'Ticket transaction updated'], 200);
-        }
-
-        // 🔹 cek transaksi merch
-        $merch = \App\Models\TransactionMerch::where('xendit_invoice_id', trim($data['id']))->first();
-        if ($merch) {
-            $merch->update([
-                'payment_status' => 'paid',
-                'paid_time' => now(),
-            ]);
-
-            $this->generateMerchQRCode($merch);
-            $this->sendMerchEmail($merch);
-
-
-            return response()->json(['message' => 'Merch transaction updated'], 200);
-        }
-
-        // 🔹 kalau tidak ketemu di dua tabel
-        Log::warning('Transaction not found for invoice ID: ' . $data['id']);
-        return response()->json(['message' => 'Transaction not found'], 404);
-    }
-
-    return response()->json(['message' => 'Ignored webhook'], 200);
-}
-
+    /**
+     * 🔹 Generate QR Code untuk merch
+     */
     public function generateMerchQRCode($transaction)
     {
         try {
@@ -97,59 +54,166 @@ class WebhookController extends Controller
                 File::makeDirectory($qrPath, 0755, true);
             }
 
-            // QR menuju halaman detail merch (misalnya ke guest view merch)
-$qrData = route('guests.merch.qr', ['kode_unik' => $transaction->kode_unik]); 
-$qrFileName = 'merch_' . $transaction->kode_unik . '.png';
+            $qrData = route('guests.merch.qr', ['kode_unik' => $transaction->kode_unik]);
+            $qrFileName = 'merch_' . $transaction->kode_unik . '.png';
             $qrFullPath = $qrPath . '/' . $qrFileName;
 
-            QrCode::format('png')
-                ->size(300)
-                ->generate($qrData, $qrFullPath);
+            QrCode::format('png')->size(300)->generate($qrData, $qrFullPath);
 
             $transaction->qr_code = 'qrcodes_merch/' . $qrFileName;
             $transaction->save();
 
-            Log::info('Merch QR Code generated', [
-                'transaction_merch_id' => $transaction->id
-            ]);
+            Log::info('Merch QR Code generated', ['transaction_merch_id' => $transaction->id]);
         } catch (\Exception $e) {
-            Log::error('Failed to generate Merch QR Code', [
+            Log::error('Failed to generate merch QR Code', [
                 'error' => $e->getMessage(),
                 'transaction_merch_id' => $transaction->id
             ]);
         }
     }
 
+    /**
+     * 🔹 Callback handler untuk Midtrans
+     */
+    public function handleCallback(Request $request)
+    {
+        $data = $request->all();
+        Log::info('Midtrans Webhook Received:', $data);
+
+        // Verifikasi signature key (keamanan)
+        $serverKey = env('MIDTRANS_SERVER_KEY');
+        $expectedSignature = hash('sha512', 
+            $data['order_id'] . $data['status_code'] . $data['gross_amount'] . $serverKey
+        );
+
+        if (!isset($data['signature_key']) || $data['signature_key'] !== $expectedSignature) {
+            Log::warning('Invalid Midtrans signature detected.');
+            return response()->json(['message' => 'Invalid signature'], 403);
+        }
+
+        $orderId = $data['order_id'] ?? null;
+        $transactionStatus = $data['transaction_status'] ?? null;
+
+        if (!$orderId || !$transactionStatus) {
+            return response()->json(['message' => 'Invalid payload'], 400);
+        }
+
+        // Contoh order_id: TRX-12-1738846342
+        $transactionId = (int) str_replace('TRX-', '', explode('-', $orderId)[1] ?? 0);
+
+        // Cek apakah ini transaksi tiket
+        $transaction = Transaction::find($transactionId);
+        if ($transaction) {
+            return $this->updateTicketTransaction($transaction, $transactionStatus);
+        }
+
+        // Cek apakah ini transaksi merch
+        $merch = TransactionMerch::find($transactionId);
+        if ($merch) {
+            return $this->updateMerchTransaction($merch, $transactionStatus);
+        }
+
+        Log::warning('Transaction not found for order_id: ' . $orderId);
+        return response()->json(['message' => 'Transaction not found'], 404);
+    }
+
+    /**
+     * 🔹 Update status transaksi Tiket
+     */
+    private function updateTicketTransaction($transaction, $status)
+    {
+        try {
+            if (in_array($status, ['capture', 'settlement'])) {
+                $transaction->update([
+                    'payment_status' => 'paid',
+                    'paid_time' => now(),
+                ]);
+
+                $this->generateTicketQRCode($transaction);
+                $this->sendTicketEmail($transaction);
+
+                Log::info('Ticket transaction marked as PAID', ['transaction_id' => $transaction->id]);
+            } elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
+                $transaction->update(['payment_status' => 'failed']);
+            } elseif ($status === 'pending') {
+                $transaction->update(['payment_status' => 'pending']);
+            }
+
+            return response()->json(['message' => 'Ticket transaction updated'], 200);
+        } catch (\Exception $e) {
+            Log::error('Error updating ticket transaction', [
+                'error' => $e->getMessage(),
+                'transaction_id' => $transaction->id
+            ]);
+            return response()->json(['message' => 'Error processing transaction'], 500);
+        }
+    }
+
+    /**
+     * 🔹 Update status transaksi Merch
+     */
+    private function updateMerchTransaction($merch, $status)
+    {
+        try {
+            if (in_array($status, ['capture', 'settlement'])) {
+                $merch->update([
+                    'payment_status' => 'paid',
+                    'paid_time' => now(),
+                ]);
+
+                $this->generateMerchQRCode($merch);
+                $this->sendMerchEmail($merch);
+
+                Log::info('Merch transaction marked as PAID', ['transaction_merch_id' => $merch->id]);
+            } elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
+                $merch->update(['payment_status' => 'failed']);
+            } elseif ($status === 'pending') {
+                $merch->update(['payment_status' => 'pending']);
+            }
+
+            return response()->json(['message' => 'Merch transaction updated'], 200);
+        } catch (\Exception $e) {
+            Log::error('Error updating merch transaction', [
+                'error' => $e->getMessage(),
+                'transaction_merch_id' => $merch->id
+            ]);
+            return response()->json(['message' => 'Error processing transaction'], 500);
+        }
+    }
+
+    /**
+     * 🔹 Kirim Email Tiket
+     */
     public function sendTicketEmail($transaction)
-{
-    try {
-        Mail::to($transaction->email)->send(new \App\Mail\TicketWithPDF($transaction));
-        Log::info('Ticket email sent successfully', [
-            'transaction_id' => $transaction->id
-        ]);
-    } catch (\Exception $e) {
-        Log::error('Failed to send ticket email', [
-            'error' => $e->getMessage(),
-            'transaction_id' => $transaction->id
-        ]);
+    {
+        try {
+            Mail::to($transaction->email)->send(new TicketWithPDF($transaction));
+            Log::info('Ticket email sent successfully', [
+                'transaction_id' => $transaction->id
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to send ticket email', [
+                'error' => $e->getMessage(),
+                'transaction_id' => $transaction->id
+            ]);
+        }
     }
-}
 
-public function sendMerchEmail($merch)
-{
-    try {
-        Mail::to($merch->email)->send(new \App\Mail\MerchInvoiceWithPDF($merch));
-        Log::info('Merch email sent successfully', [
-            'transaction_merch_id' => $merch->id
-        ]);
-    } catch (\Exception $e) {
-        Log::error('Failed to send merch email', [
-            'error' => $e->getMessage(),
-            'transaction_merch_id' => $merch->id
-        ]);
+    /**
+     * 🔹 Kirim Email Merch
+     */
+    public function sendMerchEmail($merch)
+    {
+        try {
+            Mail::to($merch->email)->send(new MerchInvoiceWithPDF($merch));
+            Log::info('Merch email sent successfully', [
+                'transaction_merch_id' => $merch->id
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to send merch email', [
+                'error' => $e->getMessage(),
+                'transaction_merch_id' => $merch->id
+            ]);
+        }
     }
-}
-
-
-
 }
