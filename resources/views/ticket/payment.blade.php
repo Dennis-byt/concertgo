@@ -263,6 +263,58 @@
   }
 </style>
 
+@if($remainingSeconds > 0)
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const checkoutTime = new Date("{{ $transaction->checkout_time }}").getTime();
+    const expiryMinutes = 15; // 1 menit sesuai pengaturan di Midtrans
+    const expiryTime = checkoutTime + expiryMinutes * 60 * 1000;
+
+    const timerElement = document.createElement("div");
+    timerElement.style.backgroundColor = "#fff7ed";
+    timerElement.style.borderBottom = "1px solid #fed7aa";
+    timerElement.style.textAlign = "center";
+    timerElement.style.padding = "10px";
+    timerElement.style.fontWeight = "600";
+    timerElement.style.color = "#92400e";
+    timerElement.style.fontFamily = "sans-serif";
+    timerElement.style.fontSize = "14px";
+    timerElement.innerHTML =
+      "Selesaikan pembayaran sebelum waktu habis: <span id='countdown'>00:00</span>";
+
+    // ⬇️ ubah dari prepend ke after(nav)
+const navbar = document.querySelector('nav');
+if (navbar && navbar.parentElement) {
+  navbar.parentElement.insertAdjacentElement('afterend', timerElement);
+} else {
+  document.body.prepend(timerElement);
+}
+
+
+    const countdownEl = document.getElementById("countdown");
+
+    const timer = setInterval(() => {
+      const now = new Date().getTime();
+      const distance = expiryTime - now;
+
+      if (distance <= 0) {
+        clearInterval(timer);
+        countdownEl.innerText = "00:00";
+        window.location.href = "{{ route('ticket.failed', ['id' => $transaction->id]) }}";
+        return;
+      }
+
+      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+      countdownEl.innerText =
+        String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    }, 1000);
+  });
+</script>
+@endif
+
+
 <div class="payment-container">
   <div class="payment-card fade-in">
     

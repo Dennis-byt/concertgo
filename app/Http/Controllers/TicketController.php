@@ -206,26 +206,45 @@ class TicketController extends Controller
     }
 
     public function payment($id)
-    {
-        $transaction = DB::table('transactions')->find($id);
-        $details = DB::table('ticket_attendees')->where('transaction_id', $id)->get();
+        {
+            $transaction = DB::table('transactions')->find($id);
+            $details = DB::table('ticket_attendees')->where('transaction_id', $id)->get();
 
-        if (!$transaction) {
-            abort(404, 'Transaksi tidak ditemukan');
+            if (!$transaction) {
+                abort(404, 'Transaksi tidak ditemukan');
+            }
+
+            $ticket = null;
+            if ($details->isNotEmpty()) {
+                $ticketId = $details->first()->ticket_id;
+                $ticket = DB::table('tickets')->where('id', $ticketId)->first();
+            }
+
+            $hargaTiket = $ticket ? $ticket->price : 0;
+            $totalBayar = $transaction->total_amount;
+            $snapToken  = $transaction->midtrans_token;
+
+            // === 🔥 Tambahan logika countdown berdasarkan waktu checkout dari database ===
+            $limitSeconds = 60; // waktu batas pembayaran: 1 menit 20 detik
+            $checkoutTime = \Carbon\Carbon::parse($transaction->checkout_time);
+            $expiryTime = $checkoutTime->copy()->addSeconds($limitSeconds);
+            $remainingSeconds = max(0, now()->diffInSeconds($expiryTime, false));
+
+            // Jika waktu sudah habis dan belum dibayar → redirect otomatis ke failed
+            if ($remainingSeconds <= 0 && $transaction->payment_status !== 'paid') {
+                return redirect()->route('ticket.failed', ['id' => $id]);
+            }
+
+            return view('ticket.payment', compact(
+                'transaction',
+                'details',
+                'hargaTiket',
+                'totalBayar',
+                'snapToken',
+                'remainingSeconds'
+            ));
         }
 
-        $ticket = null;
-        if ($details->isNotEmpty()) {
-            $ticketId = $details->first()->ticket_id;
-            $ticket = DB::table('tickets')->where('id', $ticketId)->first();
-        }
-
-        $hargaTiket = $ticket ? $ticket->price : 0;
-        $totalBayar = $transaction->total_amount;
-        $snapToken = $transaction->midtrans_token;
-
-        return view('ticket.payment', compact('transaction', 'details', 'hargaTiket', 'totalBayar', 'snapToken'));
-    }
 
     public function cancel($id)
     {
