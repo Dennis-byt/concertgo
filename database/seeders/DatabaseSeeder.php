@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
     {
         User::create([
             'email' => 'admin@gmail.com',
-            'PASSWORD' => Hash::make('denis123x45'), // password yang akan digunakan untuk login
+            'password' => Hash::make('denis123x45'), // password yang akan digunakan untuk login
             'created_at' => now(),
         ]);
     }

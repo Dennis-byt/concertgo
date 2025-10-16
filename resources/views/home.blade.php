@@ -30,6 +30,7 @@
     <div class="h-1 w-16 bg-orange rounded"></div>
   </div>
 
+
   <!-- 🔹 Grid Event Card - Compact Style Like Yesplis -->
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5">
     @forelse($events as $event)
@@ -63,7 +64,14 @@
 
           <div class="mt-auto pt-2 border-t border-gray-100">
             <p class="text-xs text-gray-500 mb-1">Mulai Dari</p>
-            <p class="text-base md:text-lg font-bold text-gray-900 mb-2">Rp 25.000</p>
+            <p class="text-base md:text-lg font-bold text-gray-900 mb-2">
+              @if ($event->tickets->count() > 0)
+                Rp {{ number_format($event->tickets->first()->price, 0, ',', '.') }}
+              @else
+                -
+              @endif
+            </p>
+
             <a href="{{ route('info.show', ['id' => $event->id]) }}" 
                class="block w-full text-center bg-orange hover:bg-orange/90 text-white text-xs md:text-sm font-semibold py-2 px-3 rounded transition duration-300 shadow-sm hover:shadow-md">
               Lihat Detail
