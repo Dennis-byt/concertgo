@@ -36,7 +36,7 @@
 
       <!-- 🔹 Right Menu Desktop -->
       <nav class="hidden md:flex items-center space-x-6">
-        <a href="{{ url('/cara-pembelian') }}" class="text-gray-700 hover:text-orange font-medium transition text-sm">
+        <a href="{{ url('/cara-memesan') }}" class="text-gray-700 hover:text-orange font-medium transition text-sm">
           Cara Pembelian
         </a>
         
