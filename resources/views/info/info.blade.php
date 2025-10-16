@@ -4,160 +4,259 @@
 
 @section('content')
 <style>
-    /* Tema tab oranye */
+    /* Clean white background */
+    body {
+        background-color: #f9fafb !important;
+    }
+
+    /* Tab Navigation - Orange Theme */
+    .nav-tabs {
+        border-bottom: 2px solid #f3f4f6;
+    }
+
     .nav-tabs .nav-link {
-        color: #ff8800;
+        color: #6b7280;
         background-color: transparent;
         border: none;
+        font-weight: 500;
+        padding: 0.75rem 1.5rem;
         transition: all 0.3s ease;
+        border-bottom: 3px solid transparent;
     }
 
     .nav-tabs .nav-link.active {
-        color: #fff;
-        background-color: #ff8800;
-        border-radius: 30px;
-        padding: 6px 18px;
+        color: #f97316;
+        background-color: transparent;
+        border-bottom: 3px solid #f97316;
     }
 
     .nav-tabs .nav-link:hover {
-        color: #fff;
-        background-color: #ff8800;
+        color: #f97316;
+        border-bottom: 3px solid #fed7aa;
     }
 
     .tab-content {
-        background-color: #fff;
-        border: 1px solid #f1f1f1;
-        border-radius: 12px;
-        padding: 1.5rem;
-        margin-top: 10px;
-        box-shadow: 0 0 10px rgba(255, 136, 0, 0.15);
+        background-color: #ffffff;
+        padding: 1.5rem 0;
     }
 
     .tab-content p {
-        color: #ff8800;
-        font-size: 1rem;
-        line-height: 1.6;
+        color: #374151;
+        font-size: 0.95rem;
+        line-height: 1.7;
     }
 
-    .text-orange {
-        color: #ff8800 !important;
-    }
-
-    .btn-orange-pill {
-        background-color: #ff8800;
-        color: #fff;
-        border-radius: 50px;
-        transition: all 0.3s ease;
-    }
-
-    .btn-orange-pill:hover {
-        background-color: #e67600;
-        color: #fff;
-    }
-
-    .card {
-        background-color: #fff !important;
-        color: #ff8800 !important;
-        border: none;
-    }
-
-    .logo-gradient {
-        background: linear-gradient(90deg, #ff8800, #ffb347);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-
-    .border-secondary {
-        border-color: #ff8800 !important;
-    }
-
-    /* Poster dengan blurred background */
-    .poster-card {
-        position: relative;
-        border-radius: 16px;
+    /* Event Card */
+    .event-detail-card {
+        background: #ffffff;
+        border-radius: 4px;
+        border: 1px solid #e5e7eb;
         overflow: hidden;
-        max-height: 400px;
-        margin-bottom: 1.5rem;
-        background-color: #fdf0e0;
     }
 
-    .poster-bg-blur {
+    /* Poster Section - Landscape Style */
+    .poster-container {
+        position: relative;
+        width: 100%;
+        height: 400px;
+        background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+        overflow: hidden;
+    }
+
+    .poster-container img {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        filter: blur(20px) brightness(0.6);
-        transform: scale(1.2);
     }
 
-    .event-poster {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        max-height: 380px;
-        width: auto;
-        border-radius: 16px;
-        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-        object-fit: contain;
+    /* Info Box */
+    .info-box {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        padding: 1.5rem;
     }
 
+    .info-box h5 {
+        color: #111827;
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid #f97316;
+    }
+
+    .info-item {
+        display: flex;
+        align-items: start;
+        gap: 0.75rem;
+        padding: 0.75rem 0;
+        color: #374151;
+        font-size: 0.9rem;
+    }
+
+    .info-item i {
+        color: #f97316;
+        font-size: 1.1rem;
+        margin-top: 2px;
+    }
+
+    .info-item strong {
+        color: #111827;
+        font-weight: 600;
+        min-width: 80px;
+    }
+
+    /* Price Section */
+    .price-section {
+        background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+        border-radius: 4px;
+        padding: 1.25rem;
+        margin-top: 1rem;
+    }
+
+    .price-label {
+        color: #6b7280;
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .price-value {
+        color: #111827;
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+
+    /* Button */
+    .btn-buy-ticket {
+        background: linear-gradient(to right, #f97316, #fb923c);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: 0.875rem 1.5rem;
+        font-weight: 600;
+        font-size: 1rem;
+        width: 100%;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 6px rgba(249, 115, 22, 0.2);
+    }
+
+    .btn-buy-ticket:hover {
+        background: linear-gradient(to right, #ea580c, #f97316);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(249, 115, 22, 0.3);
+        color: white;
+    }
+
+    .btn-buy-ticket i {
+        margin-right: 0.5rem;
+    }
+
+    /* Event Title */
+    .event-title {
+        color: #111827;
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        line-height: 1.3;
+    }
+
+    /* Badge */
+    .event-badge {
+        display: inline-block;
+        background: #fef3c7;
+        color: #92400e;
+        padding: 0.25rem 0.75rem;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    /* Instagram Link */
+    .instagram-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #f97316;
+        text-decoration: none;
+        padding: 0.5rem 1rem;
+        background: #fff7ed;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+    }
+
+    .instagram-link:hover {
+        background: #ffedd5;
+        color: #ea580c;
+    }
+
+    /* Responsive */
     @media (max-width: 992px) {
-        .poster-card {
-            max-height: 300px;
+        .poster-container {
+            height: 300px;
         }
-        .event-poster {
-            max-height: 260px;
+        
+        .event-title {
+            font-size: 1.5rem;
+        }
+        
+        .price-value {
+            font-size: 1.5rem;
         }
     }
 
     @media (max-width: 576px) {
-        .poster-card {
-            max-height: 220px;
+        .poster-container {
+            height: 250px;
         }
-        .event-poster {
-            max-height: 180px;
+        
+        .event-title {
+            font-size: 1.25rem;
+        }
+        
+        .nav-tabs .nav-link {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
         }
     }
 </style>
 
-<div class="px-3 px-md-5 py-4">
+<div class="px-4 lg:px-8 xl:px-16 2xl:px-24 py-6">
     <div class="row g-4">
 
-        {{-- 🔹 Kiri: Poster + Deskripsi/Line Up --}}
+        {{-- 🔹 Left Column: Poster + Description/Lineup --}}
         <div class="col-lg-8">
-            <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4">
+            <div class="event-detail-card shadow-sm">
                 
-                {{-- Poster dengan blurred background --}}
+                {{-- Poster --}}
                 @if($event->poster)
-                <div class="poster-card">
+                <div class="poster-container">
                     <img src="{{ asset($event->poster) }}" 
-                         alt="Background {{ $event->title }}" 
-                         class="poster-bg-blur">
-                    <img src="{{ asset($event->poster) }}" 
-                         alt="Poster {{ $event->title }}" 
-                         class="event-poster">
+                         alt="Poster {{ $event->title }}">
                 </div>
                 @endif
 
-                <div class="card-body p-4">
+                <div class="p-4">
                     
-                    {{-- Judul --}}
-                    <h1 class="h3 fw-bold mb-3 logo-gradient">{{ $event->title }}</h1>
+                    {{-- Title & Date --}}
+                    <div class="event-badge">
+                        <i class="bi bi-calendar-event"></i>
+                        {{ \Carbon\Carbon::parse($event->date)->translatedFormat('d F Y') }}
+                    </div>
+                    
+                    <h1 class="event-title">{{ $event->title }}</h1>
 
-                    {{-- Info singkat --}}
-                    <ul class="list-unstyled small mb-4 text-orange fw-semibold">
-                        <li class="mb-2 d-flex align-items-center">
-                            <i class="bi bi-calendar-event me-2 text-orange"></i>
-                            {{ \Carbon\Carbon::parse($event->date)->translatedFormat('d F Y') }}
-                        </li>
-                        <li class="mb-2 d-flex align-items-center">
-                            <i class="bi bi-geo-alt me-2 text-orange"></i>
-                            {{ $event->location }}
-                        </li>
-                    </ul>
+                    <div class="info-item mb-3">
+                        <i class="bi bi-geo-alt-fill"></i>
+                        <span>{{ $event->location }}</span>
+                    </div>
 
-                    {{-- Tabs Deskripsi & Line Up --}}
-                    <ul class="nav nav-tabs border-0 mb-3" id="eventTab" role="tablist">
+                    {{-- Tabs --}}
+                    <ul class="nav nav-tabs mt-4 mb-0" id="eventTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active" 
                                     id="desc-tab" 
@@ -181,16 +280,16 @@
                     </ul>
 
                     <div class="tab-content">
-                        {{-- Deskripsi --}}
+                        {{-- Description --}}
                         <div class="tab-pane fade show active" id="desc" role="tabpanel">
-                            <p class="lh-lg">
+                            <p>
                                 {{ $event->description ?? 'Deskripsi belum tersedia.' }}
                             </p>
                         </div>
 
-                        {{-- Line Up --}}
+                        {{-- Lineup --}}
                         <div class="tab-pane fade" id="lineup" role="tabpanel">
-                            <p class="lh-lg text-uppercase">
+                            <p class="text-uppercase">
                                 {{ $event->lineup ?? 'Line up akan diumumkan segera.' }}
                             </p>
                         </div>
@@ -199,48 +298,60 @@
             </div>
         </div>
 
-        {{-- 🔸 Kanan: Informasi Event --}}
+        {{-- 🔸 Right Column: Event Info & Purchase --}}
         <div class="col-lg-4">
-            <div class="card border-0 shadow-lg rounded-4 mb-4">
-                <div class="card-body p-4">
-                    
-                    <h5 class="fw-bold mb-3 text-uppercase text-orange border-bottom border-secondary pb-2">
-                        Informasi Event
-                    </h5>
-                    
-                    <ul class="list-unstyled mb-4 small text-orange">
-                        <li class="mb-2"><strong>Instagram:</strong> 
-                            @if(!empty($event->instagram))
-                                <a href="https://instagram.com/{{ ltrim($event->instagram, '@') }}" 
-                                   target="_blank" 
-                                   class="text-decoration-none d-flex align-items-center gap-2 mt-1">
-                                    <i class="bi bi-instagram text-orange"></i>
-                                    <span class="text-orange">{{ $event->instagram }}</span>
-                                </a>
-                            @else
-                                <span>-</span>
-                            @endif
-                        </li>
-                    </ul>
+            <div class="info-box shadow-sm sticky-top" style="top: 100px; z-index: 40;">
+                
+                <h5>Informasi Event</h5>
+                
+                {{-- Instagram --}}
+                @if(!empty($event->instagram))
+                <div class="mb-3">
+                    <a href="https://instagram.com/{{ ltrim($event->instagram, '@') }}" 
+                       target="_blank" 
+                       class="instagram-link">
+                        <i class="bi bi-instagram"></i>
+                        <span>{{ $event->instagram }}</span>
+                    </a>
+                </div>
+                @endif
 
-                    <div class="border-top border-secondary pt-3">
-                        <p class="mb-1">Harga tiket</p>
-                        <h4 class="fw-bold text-orange mb-4">
-                            Rp{{ number_format($minPrice ?? 0, 0, ',', '.') }}
-                            @if($minPrice != $maxPrice)
-                                - Rp{{ number_format($maxPrice ?? 0, 0, ',', '.') }}
-                            @endif
-                        </h4>
-
-                        {{-- Tombol aksi --}}
-                        <div class="d-grid gap-2">
-                            <a href="{{ route('ticket.form', ['event_id' => $event->id]) }}" 
-                               class="btn btn-orange-pill btn-lg fw-semibold shadow-sm">
-                                <i class="bi bi-ticket-perforated"></i> Beli Tiket
-                            </a>
-                        </div>
+                {{-- Date & Location Info --}}
+                <div class="info-item">
+                    <i class="bi bi-calendar-event"></i>
+                    <div>
+                        <strong>Tanggal:</strong><br>
+                        {{ \Carbon\Carbon::parse($event->date)->translatedFormat('l, d F Y') }}
                     </div>
                 </div>
+
+                <div class="info-item border-bottom">
+                    <i class="bi bi-geo-alt-fill"></i>
+                    <div>
+                        <strong>Lokasi:</strong><br>
+                        {{ $event->location }}
+                    </div>
+                </div>
+
+                {{-- Price Section --}}
+                <div class="price-section">
+                    <p class="price-label">Harga Tiket</p>
+                    <div class="price-value">
+                        Rp{{ number_format($minPrice ?? 0, 0, ',', '.') }}
+                        @if($minPrice != $maxPrice)
+                            <span style="font-size: 1.2rem; color: #6b7280;">
+                                - Rp{{ number_format($maxPrice ?? 0, 0, ',', '.') }}
+                            </span>
+                        @endif
+                    </div>
+
+                    <a href="{{ route('ticket.form', ['event_id' => $event->id]) }}" 
+                       class="btn btn-buy-ticket">
+                        <i class="bi bi-ticket-perforated-fill"></i>
+                        Beli Tiket Sekarang
+                    </a>
+                </div>
+
             </div>
         </div>
 

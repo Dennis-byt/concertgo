@@ -16,7 +16,7 @@ Berikut adalah detail tiket Anda:
 Silakan tunjukkan QR Code tersebut saat memasuki venue.
 
 Salam hangat,  
-**RSCTix**
+**ConcertGo**
 
 <x-mail::subcopy>
 Jika Anda memiliki pertanyaan, hubungi kami di {{ config('mail.from.address') }}.

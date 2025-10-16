@@ -10,10 +10,6 @@ return array(
     'App\\Http\\Controllers\\AbsensiController' => $baseDir . '/app/Http/Controllers/AbsensiController.php',
     'App\\Http\\Controllers\\AdminController' => $baseDir . '/app/Http/Controllers/AdminController.php',
     'App\\Http\\Controllers\\AdminEventController' => $baseDir . '/app/Http/Controllers/AdminEventController.php',
-<<<<<<< HEAD
-    'App\\Http\\Controllers\\AdminMerchController' => $baseDir . '/app/Http/Controllers/AdminMerchController.php',
-=======
->>>>>>> 916edf6d4bc8a56047fa85edc12784a2877887eb
     'App\\Http\\Controllers\\Controller' => $baseDir . '/app/Http/Controllers/Controller.php',
     'App\\Http\\Controllers\\DashboardController' => $baseDir . '/app/Http/Controllers/DashboardController.php',
     'App\\Http\\Controllers\\GuestController' => $baseDir . '/app/Http/Controllers/GuestController.php',

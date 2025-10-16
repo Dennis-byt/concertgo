@@ -13,7 +13,15 @@ class User extends Authenticatable
     protected $primaryKey = 'id';
     public $timestamps = false;
 
-    protected $fillable = ['email', 'PASSWORD', 'created_at'];
+    protected $fillable = [
+    'name',
+    'email',
+    'password',
+    'google_id',
+    'avatar',
+    'provider',
+];
+
 
     protected $hidden = ['PASSWORD'];
 

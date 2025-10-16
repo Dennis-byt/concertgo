@@ -175,7 +175,9 @@ return [
 
     'aliases' => [
     'QrCode' => SimpleSoftwareIO\QrCode\Facades\QrCode::class,
-],
+    ],
+
+    'asset_url' => env('ASSET_URL', null),
 
 
 

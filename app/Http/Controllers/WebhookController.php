@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Mail;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use App\Mail\TicketWithPDF;
 use App\Mail\MerchInvoiceWithPDF;
+use Illuminate\Support\Facades\DB;
 
 class WebhookController extends Controller
 {
@@ -81,7 +82,7 @@ class WebhookController extends Controller
         Log::info('Midtrans Webhook Received:', $data);
 
         // Verifikasi signature key (keamanan)
-        $serverKey = env('MIDTRANS_SERVER_KEY');
+        $serverKey = config('midtrans.server_key');
         $expectedSignature = hash('sha512', 
             $data['order_id'] . $data['status_code'] . $data['gross_amount'] . $serverKey
         );
@@ -120,34 +121,82 @@ class WebhookController extends Controller
     /**
      * 🔹 Update status transaksi Tiket
      */
-    private function updateTicketTransaction($transaction, $status)
-    {
-        try {
-            if (in_array($status, ['capture', 'settlement'])) {
-                $transaction->update([
-                    'payment_status' => 'paid',
-                    'paid_time' => now(),
-                ]);
+private function updateTicketTransaction($transaction, $status)
+{
+    try {
+        if (in_array($status, ['capture', 'settlement'])) {
+            // ✅ Pembayaran sukses
+            $transaction->update([
+                'payment_status' => 'paid',
+                'paid_time' => now(),
+            ]);
 
-                $this->generateTicketQRCode($transaction);
-                $this->sendTicketEmail($transaction);
+            $this->generateTicketQRCode($transaction);
+            $this->sendTicketEmail($transaction);
 
-                Log::info('Ticket transaction marked as PAID', ['transaction_id' => $transaction->id]);
-            } elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
-                $transaction->update(['payment_status' => 'failed']);
-            } elseif ($status === 'pending') {
-                $transaction->update(['payment_status' => 'pending']);
+            Log::info('✅ Ticket transaction marked as PAID', [
+                'transaction_id' => $transaction->id,
+                'event_id' => $transaction->event_id,
+            ]);
+        } 
+        
+        elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
+            // ❌ Pembayaran gagal / expired
+            $transaction->update(['payment_status' => 'failed']);
+
+            Log::info('⚠️ Pembayaran gagal / expired, proses pengembalian stok...', [
+                'transaction_id' => $transaction->id,
+                'status' => $status,
+                'event_id' => $transaction->event_id,
+            ]);
+
+            // 🔁 Ambil semua tiket yang terkait dengan transaksi ini
+            $attendees = DB::table('ticket_attendees')
+                ->where('transaction_id', $transaction->id)
+                ->get();
+
+            $jumlahDikembalikan = 0;
+
+            foreach ($attendees as $attendee) {
+                DB::table('tickets')
+                    ->where('id', $attendee->ticket_id)
+                    ->increment('stock', 1);
+                $jumlahDikembalikan++;
             }
 
-            return response()->json(['message' => 'Ticket transaction updated'], 200);
-        } catch (\Exception $e) {
-            Log::error('Error updating ticket transaction', [
-                'error' => $e->getMessage(),
-                'transaction_id' => $transaction->id
+            if ($jumlahDikembalikan > 0) {
+                Log::info('🎟️ Stok tiket dikembalikan karena transaksi gagal/expired', [
+                    'transaction_id' => $transaction->id,
+                    'jumlah_tiket_dikembalikan' => $jumlahDikembalikan,
+                ]);
+            } else {
+                Log::warning('⚠️ Tidak ditemukan tiket untuk dikembalikan', [
+                    'transaction_id' => $transaction->id,
+                ]);
+            }
+        } 
+        
+        elseif ($status === 'pending') {
+            // ⏳ Menunggu pembayaran
+            $transaction->update(['payment_status' => 'pending']);
+            Log::info('🕒 Pembayaran pending', [
+                'transaction_id' => $transaction->id,
+                'event_id' => $transaction->event_id,
             ]);
-            return response()->json(['message' => 'Error processing transaction'], 500);
         }
+
+        return response()->json(['message' => 'Ticket transaction updated'], 200);
+
+    } catch (\Exception $e) {
+        Log::error('❌ Error updating ticket transaction', [
+            'error' => $e->getMessage(),
+            'transaction_id' => $transaction->id,
+        ]);
+        return response()->json(['message' => 'Error processing transaction'], 500);
     }
+}
+
+
 
     /**
      * 🔹 Update status transaksi Merch

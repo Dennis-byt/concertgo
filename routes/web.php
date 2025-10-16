@@ -25,6 +25,9 @@ use App\Http\Controllers\GoogleController;
 // FRONTEND ROUTES
 // ====================
 
+
+
+
 // Homepage
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
@@ -176,5 +179,9 @@ Route::middleware('auth')->group(function () {
 })->where('filename', '.*');
 
 
-
 });
+
+Route::get('/auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.login');
+Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
+Route::post('/logout', [GoogleController::class, 'logout'])->name('logout');
+

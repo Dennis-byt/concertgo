@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Midtrans\Config;
 use Midtrans\Snap;
+use Illuminate\Support\Facades\Auth;
+
 
 class TicketController extends Controller
 {
@@ -41,6 +43,8 @@ class TicketController extends Controller
         if (!$event) {
             return back()->with('error', 'Event tidak ditemukan.')->withInput();
         }
+
+        $email = Auth::check() ? Auth::user()->email : $request->email;
 
         $request->validate([
             'email' => [
@@ -150,6 +154,11 @@ class TicketController extends Controller
                 'callbacks' => [
                     'finish' => route('ticket.success', ['id' => $transactionId]),
                     'error'  => route('ticket.failed', ['id' => $transactionId]),
+                ],
+                    'expiry' => [
+                    'start_time' => date("Y-m-d H:i:s O"), // waktu mulai
+                    'unit' => 'minutes', // bisa 'minutes', 'hours', 'days'
+                    'duration' => 1, // contoh: 15 menit sebelum kadaluarsa
                 ]
             ];
 
@@ -277,18 +286,63 @@ class TicketController extends Controller
         ]);
     }
 
-    public function failed($id)
-    {
-        $transaction = DB::table('transactions')->find($id);
-        if (!$transaction) {
-            abort(404, 'Transaksi tidak ditemukan');
+public function failed($id)
+{
+    $transaction = DB::table('transactions')->find($id);
+
+    if (!$transaction) {
+        abort(404, 'Transaksi tidak ditemukan');
+    }
+
+    // Ambil detail pembeli dari tabel ticket_attendees
+    $details = DB::table('ticket_attendees')
+        ->where('transaction_id', $id)
+        ->get();
+
+    // 🔁 Jika transaksi belum dibayar, kembalikan stok tiket
+    if ($transaction->payment_status !== 'paid') {
+
+        Log::info('⚠️ Pembayaran gagal / belum dibayar, kembalikan stok tiket...', [
+            'transaction_id' => $transaction->id,
+            'payment_status' => $transaction->payment_status,
+        ]);
+
+        $jumlahDikembalikan = 0;
+
+        foreach ($details as $attendee) {
+            DB::table('tickets')
+                ->where('id', $attendee->ticket_id)
+                ->increment('stock', 1);
+
+            $jumlahDikembalikan++;
         }
 
-        $details = DB::table('ticket_attendees')->where('transaction_id', $id)->get();
+        // Update status transaksi jadi "failed"
+        DB::table('transactions')
+            ->where('id', $id)
+            ->update(['payment_status' => 'failed']);
 
-        return view('ticket.failed', [
-            'transaction' => $transaction,
-            'details'     => $details
+        if ($jumlahDikembalikan > 0) {
+            Log::info('🎟️ Stok tiket dikembalikan dari halaman failed', [
+                'transaction_id' => $transaction->id,
+                'jumlah_tiket_dikembalikan' => $jumlahDikembalikan,
+            ]);
+        } else {
+            Log::warning('⚠️ Tidak ditemukan tiket untuk dikembalikan', [
+                'transaction_id' => $transaction->id,
+            ]);
+        }
+    } else {
+        Log::info('✅ Transaksi sudah dibayar, stok tidak dikembalikan', [
+            'transaction_id' => $transaction->id,
         ]);
     }
+
+    // Tampilkan halaman failed
+    return view('ticket.failed', [
+        'transaction' => $transaction,
+        'details'     => $details
+    ]);
+}
+
 }

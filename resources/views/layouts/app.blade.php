@@ -43,13 +43,20 @@
 <body class="bg-gray-900 text-gray-100 min-h-screen">
   @include('layouts.navbar')
 
+  @if(session('error'))
+<div class="alert alert-danger mx-6 my-4 rounded bg-red-100 border border-red-400 text-red-700 p-4">
+    <strong>Login gagal:</strong> {{ session('error') }}
+</div>
+@endif
+
+
   <!-- Konten -->
   <main class="min-h-screen">
     @yield('content')
   </main>
 
 <!-- Footer -->
-<footer class="bg-gray-100 text-gray-800 pt-8 pb-4 mt-12 dark:bg-gray-900 dark:text-gray-200 transition-colors duration-500">
+<footer class="bg-gray-100 text-gray-800 pt-8 pb-4 mt-12 transition-colors duration-500">
   <div class="container mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
     
     <!-- Logo & Deskripsi -->
