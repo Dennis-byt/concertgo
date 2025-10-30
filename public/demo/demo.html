@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ConcertGo Demo Scroll</title>
+  <style>
+    :root {
+      --primary: #f59e0b;
+      --primary-dark: #f97316;
+      --bg: #f9fafb;
+      --text: #1f2937;
+      --shadow: rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+      overflow: hidden;
+    }
+
+    body {
+      background: #111827;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+
+    .phone {
+      width: 400px;
+      height: 855px;
+      background: white;
+      border-radius: 25px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px var(--shadow);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(to right, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 14px 16px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    .search {
+      margin: 10px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px var(--shadow);
+      padding: 8px 12px;
+    }
+
+    .search input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    .section-title {
+      font-weight: bold;
+      font-size: 18px;
+      margin: 15px;
+      color: var(--text);
+    }
+
+    .events {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 0 15px 20px;
+      justify-content: space-between;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px var(--shadow);
+      overflow: hidden;
+      width: 47%;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      transform: scale(1.03);
+    }
+
+    .card img {
+      width: 100%;
+      height: 100px;
+      object-fit: cover;
+    }
+
+    .card-body {
+      padding: 8px;
+      font-size: 12px;
+    }
+
+    .card-body h4 {
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    footer {
+      background: #e5e7eb;
+      text-align: center;
+      padding: 15px;
+      font-size: 12px;
+      color: #555;
+    }
+
+    /* DETAIL */
+    .detail {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      animation: fadeIn 0.5s ease;
+      overflow-y: auto;
+    }
+
+    .detail.active {
+      display: flex;
+    }
+
+    .poster {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      background: #fff2e0;
+    }
+
+    .detail-body {
+      padding: 15px;
+    }
+
+    .detail-body h2 {
+      font-size: 18px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .detail-body .meta {
+      color: #6b7280;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 20px;
+      border-bottom: 1px solid #e5e7eb;
+      margin-bottom: 10px;
+    }
+
+    .tabs div {
+      padding-bottom: 5px;
+      font-weight: 500;
+      color: #9ca3af;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .tabs .active {
+      color: var(--primary-dark);
+    }
+
+    .tabs .active::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--primary-dark);
+    }
+
+    .detail-content {
+      color: #4b5563;
+      font-size: 14px;
+      min-height: 80px;
+    }
+
+    .info {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px var(--shadow);
+      margin-top: 10px;
+      padding: 12px;
+    }
+
+    .info h3 {
+      border-bottom: 2px solid var(--primary);
+      font-size: 15px;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      color: var(--primary-dark);
+    }
+
+    .info p {
+      margin: 4px 0;
+      font-size: 13px;
+    }
+
+    .buy-section {
+      background: #fff7ed;
+      border-radius: 10px;
+      margin-top: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .buy-section strong {
+      font-size: 16px;
+      color: var(--text);
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .btn-buy {
+      background: linear-gradient(to right, var(--primary), var(--primary-dark));
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .btn-buy:hover {
+      opacity: 0.9;
+    }
+
+    /* POPUP */
+    .popup {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+
+    .popup.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .popup-content {
+      background: white;
+      padding: 25px 40px;
+      border-radius: 15px;
+      text-align: center;
+      font-weight: 600;
+      color: var(--primary-dark);
+      font-size: 18px;
+      box-shadow: 0 5px 20px var(--shadow);
+      animation: pop 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pop {
+      from { transform: scale(0.8); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <header>🎫 ConcertGo ☰</header>
+
+    <div class="content" id="mainContent">
+      <div class="search"><input placeholder="Cari event..."></div>
+      <h2 class="section-title">Event Populer</h2>
+
+      <div class="events">
+        <!-- Tambah banyak kartu agar bisa scroll -->
+        <div class="card" id="eventCard">
+          <img src="https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>510</h4>
+            <p>📅 4 Okt 2025<br>📍 Surabaya</p>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>Hyena III</h4>
+            <p>📅 19 Okt 2025<br>📍 Kediri</p>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>Light Fest</h4>
+            <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>Light Fest</h4>
+            <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>Light Fest</h4>
+            <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>Light Fest</h4>
+            <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>Indie Session</h4>
+            <p>📅 12 Nov 2025<br>📍 Bali</p>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1518972559570-7cc1309f3229?auto=format&fit=crop&w=800&q=60">
+          <div class="card-body">
+            <h4>Music Nights</h4>
+            <p>📅 18 Des 2025<br>📍 Jakarta</p>
+          </div>
+        </div>
+      </div>
+
+      <footer>© 2025 ConcertGo. All rights reserved.</footer>
+    </div>
+
+    <!-- DETAIL -->
+    <div class="detail" id="detailPage">
+      <img class="poster" src="https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=800&q=60">
+      <div class="detail-body">
+        <h2>510</h2>
+        <div class="meta">📅 4 Oktober 2025 | 📍 Surabaya</div>
+
+        <div class="tabs">
+          <div class="tab active">Deskripsi</div>
+          <div class="tab">Line Up</div>
+        </div>
+
+        <div class="detail-content">Yeah</div>
+
+        <div class="info">
+          <h3>Informasi Event</h3>
+          <p><b>Tanggal:</b> Sabtu, 4 Oktober 2025</p>
+          <p><b>Lokasi:</b> Surabaya</p>
+        </div>
+
+        <div class="buy-section">
+          <strong>Rp 50.000</strong>
+          <button class="btn-buy" id="btnPesan">🎟️ Beli Tiket Sekarang</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- POPUP -->
+    <div class="popup" id="popup">
+      <div class="popup-content" id="popupText">⏳ Pesanan diproses...</div>
+    </div>
+  </div>
+
+  <script>
+    const content = document.getElementById('mainContent');
+    const card = document.getElementById('eventCard');
+    const detail = document.getElementById('detailPage');
+    const popup = document.getElementById('popup');
+    const popupText = document.getElementById('popupText');
+    const btnPesan = document.getElementById('btnPesan');
+
+    function showDetail() {
+      detail.classList.add('active');
+    }
+
+    function showPopup() {
+      popup.classList.add('show');
+      popupText.textContent = "⏳ Pesanan diproses...";
+      setTimeout(() => {
+        popupText.textContent = "✅ Pesanan berhasil!";
+      }, 2000);
+      setTimeout(() => {
+        popup.classList.remove('show');
+        detail.classList.remove('active');
+        content.scrollTo({ top: 0, behavior: 'smooth' });
+        runSequence();
+      }, 4000);
+    }
+
+    function runSequence() {
+      setTimeout(() => {
+        content.scrollTo({ top: content.scrollHeight, behavior: 'smooth' });
+      }, 1000);
+      setTimeout(() => {
+        content.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 4000);
+      setTimeout(() => card.click(), 7000);
+      setTimeout(() => showDetail(), 7100);
+      setTimeout(() => showPopup(), 10000);
+    }
+
+    card.addEventListener('click', showDetail);
+    btnPesan.addEventListener('click', showPopup);
+
+    runSequence();
+  </script>
+</body>
+</html>
