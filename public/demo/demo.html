@@ -32,12 +32,12 @@
     }
 
     .phone {
-      width: 400px;
+      width: 1080px;
       height: 855px;
       background: white;
-      border-radius: 25px;
+      /* border-radius: 25px; */
       overflow: hidden;
-      box-shadow: 0 10px 40px var(--shadow);
+      /* box-shadow: 0 10px 40px var(--shadow); */
       position: relative;
       display: flex;
       flex-direction: column;
@@ -110,6 +110,7 @@
       width: 100%;
       height: 100px;
       object-fit: cover;
+      display: block;
     }
 
     .card-body {
@@ -131,7 +132,6 @@
       color: #555;
     }
 
-    /* DETAIL */
     .detail {
       position: absolute;
       inset: 0;
@@ -151,6 +151,7 @@
       height: 200px;
       object-fit: cover;
       background: #fff2e0;
+      display: block;
     }
 
     .detail-body {
@@ -257,7 +258,6 @@
       opacity: 0.9;
     }
 
-    /* POPUP */
     .popup {
       position: absolute;
       inset: 0;
@@ -307,58 +307,57 @@
       <h2 class="section-title">Event Populer</h2>
 
       <div class="events">
-        <!-- Tambah banyak kartu agar bisa scroll -->
         <div class="card" id="eventCard">
-          <img src="https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=60" alt="Event 510">
           <div class="card-body">
             <h4>510</h4>
             <p>📅 4 Okt 2025<br>📍 Surabaya</p>
           </div>
         </div>
         <div class="card">
-          <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=60" alt="Hyena III">
           <div class="card-body">
             <h4>Hyena III</h4>
             <p>📅 19 Okt 2025<br>📍 Kediri</p>
           </div>
         </div>
         <div class="card">
-          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=800&q=60" alt="Light Fest">
           <div class="card-body">
             <h4>Light Fest</h4>
             <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
           </div>
         </div>
         <div class="card">
-          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=800&q=60" alt="Sunset Waves">
           <div class="card-body">
-            <h4>Light Fest</h4>
-            <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
+            <h4>Sunset Waves</h4>
+            <p>📅 11 Nov 2025<br>📍 Semarang</p>
           </div>
         </div>
         <div class="card">
-          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=800&q=60" alt="Glow Party">
           <div class="card-body">
-            <h4>Light Fest</h4>
-            <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
+            <h4>Glow Party</h4>
+            <p>📅 5 Nov 2025<br>📍 Malang</p>
           </div>
         </div>
         <div class="card">
-          <img src="https://images.unsplash.com/photo-1533237414666-3e3b65c92e79?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=60" alt="Neon Pulse">
           <div class="card-body">
-            <h4>Light Fest</h4>
-            <p>📅 30 Okt 2025<br>📍 Yogyakarta</p>
+            <h4>Neon Pulse</h4>
+            <p>📅 6 Nov 2025<br>📍 Bandung</p>
           </div>
         </div>
         <div class="card">
-          <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=60" alt="Indie Session">
           <div class="card-body">
             <h4>Indie Session</h4>
             <p>📅 12 Nov 2025<br>📍 Bali</p>
           </div>
         </div>
         <div class="card">
-          <img src="https://images.unsplash.com/photo-1518972559570-7cc1309f3229?auto=format&fit=crop&w=800&q=60">
+          <img src="https://images.unsplash.com/photo-1518972559570-7cc1309f3229?auto=format&fit=crop&w=800&q=60" alt="Music Nights">
           <div class="card-body">
             <h4>Music Nights</h4>
             <p>📅 18 Des 2025<br>📍 Jakarta</p>
@@ -366,12 +365,12 @@
         </div>
       </div>
 
+
       <footer>© 2025 ConcertGo. All rights reserved.</footer>
     </div>
 
-    <!-- DETAIL -->
     <div class="detail" id="detailPage">
-      <img class="poster" src="https://images.unsplash.com/photo-1507874457470-272b3c8d8ee2?auto=format&fit=crop&w=800&q=60">
+      <img class="poster" src="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=800&q=60" alt="Poster 510">
       <div class="detail-body">
         <h2>510</h2>
         <div class="meta">📅 4 Oktober 2025 | 📍 Surabaya</div>
@@ -396,7 +395,6 @@
       </div>
     </div>
 
-    <!-- POPUP -->
     <div class="popup" id="popup">
       <div class="popup-content" id="popupText">⏳ Pesanan diproses...</div>
     </div>
@@ -417,9 +415,7 @@
     function showPopup() {
       popup.classList.add('show');
       popupText.textContent = "⏳ Pesanan diproses...";
-      setTimeout(() => {
-        popupText.textContent = "✅ Pesanan berhasil!";
-      }, 2000);
+      setTimeout(() => popupText.textContent = "✅ Pesanan berhasil!", 2000);
       setTimeout(() => {
         popup.classList.remove('show');
         detail.classList.remove('active');
@@ -429,12 +425,8 @@
     }
 
     function runSequence() {
-      setTimeout(() => {
-        content.scrollTo({ top: content.scrollHeight, behavior: 'smooth' });
-      }, 1000);
-      setTimeout(() => {
-        content.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 4000);
+      setTimeout(() => content.scrollTo({ top: content.scrollHeight, behavior: 'smooth' }), 1000);
+      setTimeout(() => content.scrollTo({ top: 0, behavior: 'smooth' }), 4000);
       setTimeout(() => card.click(), 7000);
       setTimeout(() => showDetail(), 7100);
       setTimeout(() => showPopup(), 10000);
@@ -442,7 +434,6 @@
 
     card.addEventListener('click', showDetail);
     btnPesan.addEventListener('click', showPopup);
-
     runSequence();
   </script>
 </body>

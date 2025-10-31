@@ -121,7 +121,7 @@
 /* 🌈 Section tanpa background */
 .feature-section {
   background: transparent;
-  padding: 80px 10%;
+  padding: 80px 0%;
   overflow: hidden;
 }
 
@@ -165,8 +165,8 @@
 .phone-wrapper {
   position: relative;
   width: 220px;
-  height: 480px;
-  border-radius: 25px;
+  height: 490px;
+  border-radius: 15px;
   overflow: hidden;
   background: #000;
   box-shadow: 0 20px 40px rgba(0,0,0,0.25);
