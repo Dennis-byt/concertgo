@@ -192,19 +192,86 @@
     color: white;
   }
 
+  /* Ticket and Summary Additions */
+  .section-title {
+    color: #111827;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #10b981;
+    text-align: left;
+  }
+
+  .ticket-item {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    transition: all 0.3s ease;
+  }
+
+  .ticket-item:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+    border-color: #bbf7d0;
+  }
+
+  .ticket-icon {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 1rem;
+  }
+
+  .ticket-name {
+    font-weight: 600;
+    color: #111827;
+  }
+
+  .ticket-phone {
+    color: #6b7280;
+    font-size: 0.85rem;
+  }
+
+  .summary-box {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border: 1px solid #a7f3d0;
+    border-radius: 4px;
+    padding: 1.25rem;
+    text-align: left;
+    margin-bottom: 2rem;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    color: #374151;
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    color: #111827;
+    border-top: 2px solid #10b981;
+    padding-top: 0.75rem;
+  }
+
   /* Animations */
   @keyframes bounceIn {
-    0% {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-    60% {
-      opacity: 1;
-      transform: scale(1.1);
-    }
-    100% {
-      transform: scale(1);
-    }
+    0% {opacity: 0; transform: scale(0.5);}
+    60% {opacity: 1; transform: scale(1.1);}
+    100% {transform: scale(1);}
   }
 
   .fade-in {
@@ -212,44 +279,18 @@
   }
 
   @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    from {opacity: 0; transform: translateY(20px);}
+    to {opacity: 1; transform: translateY(0);}
   }
 
   /* Responsive */
   @media (max-width: 768px) {
-    .success-card {
-      padding: 2rem 1.5rem;
-    }
-
-    .success-title {
-      font-size: 1.75rem;
-    }
-
-    .success-icon-wrapper {
-      width: 80px;
-      height: 80px;
-    }
-
-    .success-icon {
-      width: 48px;
-      height: 48px;
-    }
-
-    .info-row {
-      grid-template-columns: 1fr;
-      gap: 0.75rem;
-    }
-
-    .btn-done {
-      width: 100%;
-    }
+    .success-card { padding: 2rem 1.5rem; }
+    .success-title { font-size: 1.75rem; }
+    .success-icon-wrapper { width: 80px; height: 80px; }
+    .success-icon { width: 48px; height: 48px; }
+    .info-row { grid-template-columns: 1fr; gap: 0.75rem; }
+    .btn-done { width: 100%; }
   }
 </style>
 
@@ -303,6 +344,37 @@
           </div>
           <div class="info-value">#{{ $transaction->id ?? '-' }}</div>
         </div>
+      </div>
+    </div>
+
+    <!-- 🔹 Tambahan Baru: Detail Tiket -->
+    <h5 class="section-title"><i class="bi bi-ticket-perforated-fill me-2"></i>Detail Tiket</h5>
+    @forelse($details as $d)
+      <div class="ticket-item">
+        <div class="ticket-icon"><i class="bi bi-ticket-perforated"></i></div>
+        <div>
+          <div class="ticket-name">{{ $d->ticket_name ?? 'Tiket Tanpa Nama' }}</div>
+          <div class="ticket-phone"><i class="bi bi-telephone-fill me-1"></i>{{ $d->phone_number ?? '-' }}</div>
+        </div>
+      </div>
+    @empty
+      <p class="text-muted small fst-italic">Tidak ada data tiket ditemukan.</p>
+    @endforelse
+
+    <!-- 🔹 Tambahan Baru: Ringkasan Pembayaran -->
+    <h5 class="section-title"><i class="bi bi-receipt me-2"></i>Ringkasan Pembayaran</h5>
+    <div class="summary-box">
+      <div class="summary-row">
+        <span>Harga per Tiket</span>
+        <span>Rp{{ number_format($hargaTiket ?? 0, 0, ',', '.') }}</span>
+      </div>
+      <div class="summary-row">
+        <span>Jumlah Tiket</span>
+        <span>{{ count($details) }} Tiket</span>
+      </div>
+      <div class="summary-total">
+        <span>Total Bayar</span>
+        <span>Rp{{ number_format($totalBayar ?? 0, 0, ',', '.') }}</span>
       </div>
     </div>
 

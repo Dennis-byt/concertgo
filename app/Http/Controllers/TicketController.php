@@ -32,163 +32,152 @@ class TicketController extends Controller
         return view('ticket.form', compact('event', 'tickets'));
     }
 
-    public function store(Request $request)
-    {
-        $firstTicket = DB::table('tickets')->where('id', $request->ticket_id[0] ?? null)->first();
-        if (!$firstTicket) {
-            return back()->with('error', 'Tiket tidak ditemukan.')->withInput();
-        }
+public function store(Request $request)
+{
+    $firstTicket = DB::table('tickets')->where('id', $request->ticket_id[0] ?? null)->first();
+    if (!$firstTicket) {
+        return back()->with('error', 'Tiket tidak ditemukan.')->withInput();
+    }
 
-        $event = DB::table('events')->where('id', $firstTicket->event_id)->first();
-        if (!$event) {
-            return back()->with('error', 'Event tidak ditemukan.')->withInput();
-        }
+    $event = DB::table('events')->where('id', $firstTicket->event_id)->first();
+    if (!$event) {
+        return back()->with('error', 'Event tidak ditemukan.')->withInput();
+    }
 
-        $email = Auth::check() ? Auth::user()->email : $request->email;
+    $email = Auth::check() ? Auth::user()->email : $request->email;
 
-        $request->validate([
-            'email' => [
-                'required', 'email',
-                function ($attribute, $value, $fail) use ($event) {
-                    if ($event->max_tickets_per_email == 1) {
-                        $exists = DB::table('transactions')
-                            ->join('ticket_attendees', 'transactions.id', '=', 'ticket_attendees.transaction_id')
-                            ->join('tickets', 'ticket_attendees.ticket_id', '=', 'tickets.id')
-                            ->where('tickets.event_id', $event->id)
-                            ->where('transactions.email', $value)
-                            ->exists();
+    $request->validate([
+        'email' => [
+            'required', 'email',
+            function ($attribute, $value, $fail) use ($event) {
+                if ($event->max_tickets_per_email == 1) {
+                    $exists = DB::table('transactions')
+                        ->join('ticket_attendees', 'transactions.id', '=', 'ticket_attendees.transaction_id')
+                        ->join('tickets', 'ticket_attendees.ticket_id', '=', 'tickets.id')
+                        ->where('tickets.event_id', $event->id)
+                        ->where('transactions.email', $value)
+                        ->exists();
 
-                        if ($exists) {
-                            $fail('Email ini sudah digunakan untuk event ini.');
-                        }
+                    if ($exists) {
+                        $fail('Email ini sudah digunakan untuk event ini.');
                     }
                 }
-            ],
-            'name'      => 'required|array|min:1|max:' . $event->max_tickets_per_email,
-            'name.*'    => 'required|string',
-            'phone'     => 'array',
-            'phone.*'   => 'nullable|string',
-            'ticket_id'   => 'required|array',
-            'ticket_id.*' => 'integer|exists:tickets,id',
-            'qty'         => 'required|array',
-            'qty.*'       => 'integer|min:1',
+            }
+        ],
+        'name'      => 'required|array|min:1|max:' . $event->max_tickets_per_email,
+        'name.*'    => 'required|string',
+        'phone'     => 'array',
+        'phone.*'   => 'nullable|string',
+        'ticket_id'   => 'required|array',
+        'ticket_id.*' => 'integer|exists:tickets,id',
+        'qty'         => 'required|array',
+        'qty.*'       => 'integer|min:1',
+    ]);
+
+    DB::beginTransaction();
+    try {
+        $total = 0;
+
+        // ✅ Kunci stok dan hitung total
+        foreach ($request->ticket_id as $i => $ticketId) {
+            $ticket = DB::table('tickets')->where('id', $ticketId)->lockForUpdate()->first();
+
+            if (!$ticket) {
+                return back()->with('error', 'Tiket tidak ditemukan.')->withInput();
+            }
+
+            $qty = $request->qty[$i] ?? 0;
+            if ($ticket->stock < $qty) {
+                return back()->with('error', "Stok tiket {$ticket->name} tidak mencukupi.")->withInput();
+            }
+
+            DB::table('tickets')->where('id', $ticketId)
+                ->update(['stock' => $ticket->stock - $qty]);
+
+            $total += $ticket->price * $qty;
+        }
+
+        // 🔹 Simpan transaksi
+        $transactionId = DB::table('transactions')->insertGetId([
+            'event_id'       => $event->id,
+            'email'          => $request->email,
+            'checkout_time'  => now(),
+            'payment_status' => $total == 0 ? 'paid' : 'unpaid',
+            'kode_unik'      => strtoupper(Str::random(10)),
+            'total_amount'   => $total,
+            'created_at'     => now(),
+            'updated_at'     => now()
         ]);
 
-        DB::beginTransaction();
-        try {
-            $total = 0;
-
+        // 🔹 Simpan peserta dan jenis tiket mereka
+// 🔹 Simpan peserta berdasarkan jenis tiket & jumlah qty
+            $index = 0; // untuk menggeser nama dan nomor HP sesuai urutan
             foreach ($request->ticket_id as $i => $ticketId) {
-                $ticket = DB::table('tickets')->where('id', $ticketId)->lockForUpdate()->first();
+                $qty = $request->qty[$i] ?? 1;
 
-                if (!$ticket) {
-                    return back()->with('error', 'Tiket tidak ditemukan.')->withInput();
+                for ($j = 0; $j < $qty; $j++) {
+                    DB::table('ticket_attendees')->insert([
+                        'transaction_id' => $transactionId,
+                        'ticket_id'      => $ticketId,
+                        'name'           => $request->name[$index] ?? 'Guest',
+                        'phone_number'   => $request->phone[$index] ?? null,
+                        'created_at'     => now(),
+                        'updated_at'     => now(),
+                    ]);
+                    $index++; // pindah ke peserta berikutnya
                 }
-
-                $qty = $request->qty[$i] ?? 0;
-                if ($ticket->stock < $qty) {
-                    return back()->with('error', "Stok tiket {$ticket->name} tidak mencukupi.")->withInput();
-                }
-
-                DB::table('tickets')->where('id', $ticketId)
-                    ->update(['stock' => $ticket->stock - $qty]);
-
-                $total += $ticket->price * $qty;
             }
 
-            // simpan transaksi
-            $transactionId = DB::table('transactions')->insertGetId([
-                'event_id'       => $event->id,
-                'email'          => $request->email,
-                'checkout_time'  => now(),
-                'payment_status' => $total == 0 ? 'paid' : 'unpaid',
-                'kode_unik'      => strtoupper(Str::random(10)),
-                'total_amount'   => $total,
-                'created_at'     => now(),
-                'updated_at'     => now()
-            ]);
+        // 🔹 Jika transaksi gratis, langsung generate tiket
+        if ($total == 0) {
+            $transaction = \App\Models\Transaction::find($transactionId);
+            $transaction->payment_status = 'paid';
+            $transaction->paid_time = now();
+            $transaction->save();
 
-            foreach ($request->name as $i => $name) {
-                DB::table('ticket_attendees')->insert([
-                    'transaction_id' => $transactionId,
-                    'ticket_id'      => $request->ticket_id[0],
-                    'name'           => $name,
-                    'phone_number'   => $request->phone[$i] ?? null,
-                ]);
-            }
+            app(\App\Http\Controllers\WebhookController::class)->generateTicketQRCode($transaction);
+            app(\App\Http\Controllers\WebhookController::class)->sendTicketEmail($transaction);
 
-            // Jika transaksi gratis
-            if ($total == 0) {
-                $transaction = \App\Models\Transaction::find($transactionId);
-                $transaction->payment_status = 'paid';
-                $transaction->paid_time = now();
-                $transaction->save();
+            DB::commit();
+            return redirect()->route('ticket.success', ['id' => $transactionId])
+                ->with('success', 'Pendaftaran berhasil. Tiket telah dikirim.');
+        }
 
-                app(\App\Http\Controllers\WebhookController::class)->generateTicketQRCode($transaction);
-                app(\App\Http\Controllers\WebhookController::class)->sendTicketEmail($transaction);
-
-                DB::commit();
-                return redirect()->route('ticket.success', ['id' => $transactionId])
-                    ->with('success', 'Pendaftaran berhasil. Tiket telah dikirim.');
-            }
-
-            // ==== Proses pembayaran Midtrans ====
-            $orderId = 'TRX-' . $transactionId . '-' . time();
-
-            $params = [
-                'transaction_details' => [
-                    'order_id' => $orderId,
-                    'gross_amount' => $total,
-                ],
-                'customer_details' => [
-                    'email' => $request->email,
-                ],
-                'item_details' => [
-                    [
-                        'id' => 'TICKET-' . $event->id,
-                        'price' => $total,
-                        'quantity' => 1,
-                        'name' => 'Pembelian Tiket ' . $event->title,
-                    ]
-                ],
-                'callbacks' => [
-                    'finish' => route('ticket.success', ['id' => $transactionId]),
-                    'error'  => route('ticket.failed', ['id' => $transactionId]),
-                ],
-                    'expiry' => [
-                    'start_time' => date("Y-m-d H:i:s O"), // waktu mulai
-                    'unit' => 'minutes', // bisa 'minutes', 'hours', 'days'
-                    'duration' => 1, // contoh: 15 menit sebelum kadaluarsa
+        // 🔹 Midtrans payment
+        $orderId = 'TRX-' . $transactionId . '-' . time();
+        $params = [
+            'transaction_details' => [
+                'order_id' => $orderId,
+                'gross_amount' => $total,
+            ],
+            'customer_details' => [
+                'email' => $request->email,
+            ],
+            'item_details' => [
+                [
+                    'id' => 'TICKET-' . $event->id,
+                    'price' => $total,
+                    'quantity' => 1,
+                    'name' => 'Pembelian Tiket ' . $event->title,
                 ]
-            ];
+            ],
+            'callbacks' => [
+                'finish' => route('ticket.success', ['id' => $transactionId]),
+                'error'  => route('ticket.failed', ['id' => $transactionId]),
+            ],
+            'expiry' => [
+                'start_time' => date("Y-m-d H:i:s O"),
+                'unit' => 'minutes',
+                'duration' => 15, // ✅ ubah durasi 15 menit (bisa disesuaikan)
+            ]
+        ];
 
-
-        // 🔹 Log konfigurasi Midtrans
-        // Di dalam store(), sebelum Snap::getSnapToken()
         \Midtrans\Config::$serverKey = config('midtrans.server_key');
         \Midtrans\Config::$isProduction = config('midtrans.is_production');
         \Midtrans\Config::$isSanitized = config('midtrans.is_sanitized');
         \Midtrans\Config::$is3ds = config('midtrans.is_3ds');
 
-        Log::info('Midtrans Config:', [
-            'serverKey' => \Midtrans\Config::$serverKey,
-            'isProduction' => \Midtrans\Config::$isProduction,
-            'isSanitized' => \Midtrans\Config::$isSanitized,
-            'is3ds' => \Midtrans\Config::$is3ds,
-            'orderParams' => $params,
-        ]);
-
-        try {
-            $snapToken = Snap::getSnapToken($params);
-            Log::info('Snap token generated successfully', ['snapToken' => $snapToken]);
-        } catch (\Exception $e) {
-            Log::error('Midtrans Snap error: ' . $e->getMessage(), [
-                'serverKey' => \Midtrans\Config::$serverKey,
-                'isProduction' => \Midtrans\Config::$isProduction,
-                'orderParams' => $params
-            ]);
-            throw $e;
-        }
+        $snapToken = Snap::getSnapToken($params);
 
         DB::table('transactions')->where('id', $transactionId)->update([
             'midtrans_token' => $snapToken,
@@ -203,12 +192,18 @@ class TicketController extends Controller
         Log::error('Error saat checkout: ' . $e->getMessage());
         return back()->with('error', 'DB Error: ' . $e->getMessage());
     }
-    }
+}
+
 
     public function payment($id)
         {
             $transaction = DB::table('transactions')->find($id);
-            $details = DB::table('ticket_attendees')->where('transaction_id', $id)->get();
+            $details = DB::table('ticket_attendees')
+                ->join('tickets', 'ticket_attendees.ticket_id', '=', 'tickets.id')
+                ->select('ticket_attendees.*', 'tickets.name as ticket_name', 'tickets.price as ticket_price')
+                ->where('transaction_id', $id)
+                ->get();
+
 
             if (!$transaction) {
                 abort(404, 'Transaksi tidak ditemukan');
@@ -277,33 +272,49 @@ class TicketController extends Controller
         }
     }
 
-    public function success($id)
-    {
-        $transaction = DB::table('transactions')->find($id);
-        if (!$transaction) {
-            abort(404, 'Transaksi tidak ditemukan');
-        }
+ public function success($id)
+{
+    // 🔹 Ambil data transaksi
+    $transaction = DB::table('transactions')->find($id);
+    if (!$transaction) {
+        abort(404, 'Transaksi tidak ditemukan');
+    }
 
-        $details = DB::table('ticket_attendees')->where('transaction_id', $id)->get();
+    // 🔹 Ambil detail tiket berdasarkan transaksi
+    $details = DB::table('ticket_attendees')
+        ->join('tickets', 'ticket_attendees.ticket_id', '=', 'tickets.id')
+        ->select(
+            'ticket_attendees.*',
+            'tickets.name as ticket_name',
+            'tickets.price as ticket_price'
+        )
+        ->where('ticket_attendees.transaction_id', $id)
+        ->get();
 
-        if ($transaction->payment_status !== 'paid') {
-            $hargaTiket = $details->isNotEmpty() ? 50000 : 0;
-            $totalBayar = $transaction->total_amount;
+    // 🔹 Hitung harga per tiket dan total bayar
+    $hargaTiket = $details->first()->ticket_price ?? 0;
+    $totalBayar = $details->sum('ticket_price');
 
-            return view('ticket.payment', [
-                'transaction'  => $transaction,
-                'details'      => $details,
-                'hargaTiket'   => $hargaTiket,
-                'totalBayar'   => $totalBayar,
-                'errorMessage' => 'Pembayaran belum terverifikasi. Silakan selesaikan pembayaran Anda.'
-            ]);
-        }
-
-        return view('ticket.success', [
-            'transaction' => $transaction,
-            'details'     => $details
+    // 🔹 Jika status belum paid, arahkan kembali ke halaman pembayaran
+    if ($transaction->payment_status !== 'paid') {
+        return view('ticket.payment', [
+            'transaction'  => $transaction,
+            'details'      => $details,
+            'hargaTiket'   => $hargaTiket,
+            'totalBayar'   => $totalBayar,
+            'errorMessage' => 'Pembayaran belum terverifikasi. Silakan selesaikan pembayaran Anda.'
         ]);
     }
+
+    // 🔹 Jika sudah paid, tampilkan halaman sukses
+    return view('ticket.success', [
+        'transaction' => $transaction,
+        'details'     => $details,
+        'hargaTiket'  => $hargaTiket,
+        'totalBayar'  => $totalBayar,
+    ]);
+}
+
 
 public function failed($id)
 {

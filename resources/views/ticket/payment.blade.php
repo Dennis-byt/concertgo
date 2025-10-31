@@ -142,6 +142,13 @@
     color: #f97316;
   }
 
+  .ticket-info-type {
+  font-size: 0.85rem;
+  color: #f97316;
+  font-weight: 600;
+}
+
+
   /* Summary Box */
   .summary-box {
     background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
@@ -376,19 +383,26 @@ if (navbar && navbar.parentElement) {
       <h5 class="section-title">
         <i class="bi bi-ticket-perforated-fill me-2"></i>Daftar Tiket
       </h5>
-      @forelse($details as $d)
-        <div class="ticket-item">
-          <div class="ticket-icon">
-            <i class="bi bi-ticket-perforated"></i>
-          </div>
-          <div>
-            <div class="ticket-info-name">{{ $d->name ?? 'Tanpa Nama' }}</div>
-            <div class="ticket-info-phone">
-              <i class="bi bi-telephone-fill me-1"></i>{{ $d->phone_number ?? '-' }}
-            </div>
-          </div>
-        </div>
-      @empty
+@forelse($details as $d)
+  <div class="ticket-item">
+    <div class="ticket-icon">
+      <i class="bi bi-ticket-perforated"></i>
+    </div>
+    <div>
+      <div class="ticket-info-name">
+        {{ $d->name ?? 'Tanpa Nama' }}
+      </div>
+      <div class="ticket-info-phone mb-1">
+        <i class="bi bi-telephone-fill me-1"></i>{{ $d->phone_number ?? '-' }}
+      </div>
+      <div class="ticket-info-type text-sm text-orange-600 fw-semibold">
+        🎟️ {{ $d->ticket_name ?? 'Tiket Tidak Diketahui' }}
+        <span class="text-gray-500 ms-1">(Rp{{ number_format($d->ticket_price ?? 0, 0, ',', '.') }})</span>
+      </div>
+    </div>
+  </div>
+@empty
+
         <p class="text-muted fst-italic small">Tidak ada data tiket ditemukan.</p>
       @endforelse
 

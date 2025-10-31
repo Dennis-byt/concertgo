@@ -231,9 +231,18 @@
             <!-- Informasi Event & Tiket -->
             <div class="ticket-info">
                 <strong> Event:</strong> {{ $guest->event->title ?? 'Tidak diketahui' }}<br>
-                @if($guest->attendees->isNotEmpty() && $guest->attendees->first()->ticket)
-                    <strong> Jenis Tiket:</strong> {{ $guest->attendees->first()->ticket->name }}<br>
-                    <span> Harga Tiket: Rp {{ number_format($guest->attendees->first()->ticket->price, 0, ',', '.') }}</span>
+
+                @php
+                    // Kelompokkan tiket berdasarkan nama tiket
+                    $ticketGroups = $guest->attendees->groupBy(fn($a) => $a->ticket->name ?? 'Tidak diketahui');
+                @endphp
+
+                @if($ticketGroups->isNotEmpty())
+                    <strong> Jenis Tiket:</strong><br>
+                    @foreach($ticketGroups as $ticketName => $group)
+                        • {{ $ticketName }} ({{ count($group) }}x)
+                        - Rp {{ number_format(optional($group->first()->ticket)->price ?? 0, 0, ',', '.') }}<br>
+                    @endforeach
                 @else
                     <strong> Jenis Tiket:</strong> Tidak diketahui
                 @endif
@@ -241,10 +250,12 @@
 
             <!-- Attendees -->
             <div class="attendees">
+                <div class="attendees-title">Data Pengunjung</div>
                 @foreach($guest->attendees as $attendee)
                     <div class="attendee-item">
                         <p><strong> Nama:</strong> {{ $attendee->name ?? '-' }}</p>
                         <p><strong> No. HP:</strong> {{ $attendee->phone_number ?? '-' }}</p>
+                        <p><strong> Jenis Tiket:</strong> {{ $attendee->ticket->name ?? 'Tidak diketahui' }}</p>
                     </div>
                 @endforeach
             </div>
