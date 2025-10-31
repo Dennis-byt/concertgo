@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\LoginController;
+use App\Http\Controllers\AdminLoginController;
 use App\Http\Controllers\WebhookController;
 use App\Http\Controllers\GuestController;
 use App\Http\Controllers\AbsensiController;
@@ -13,6 +13,8 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\InfoController;
 use App\Http\Controllers\AdminMerchController;
 use App\Http\Controllers\GoogleController;
+use App\Http\Controllers\UserTransactionController;
+use App\Http\Middleware\AdminMiddleware;
 
 
 /*
@@ -107,11 +109,11 @@ Route::post('/absensi/batal/{id}', [AdminController::class, 'batalAbsen'])->name
 // ====================
 
 // Login
-Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [LoginController::class, 'login'])->name('login.post');
+Route::get('/login', [AdminLoginController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [AdminLoginController::class, 'login'])->name('login.post');
 
 // Routes with auth middleware
-Route::middleware('auth')->group(function () {
+Route::middleware([AdminMiddleware::class])->group(function () {
 
     // Dashboard
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
@@ -181,7 +183,17 @@ Route::middleware('auth')->group(function () {
 
 });
 
+
 Route::get('/auth/google', [GoogleController::class, 'redirectToGoogle'])->name('google.login');
 Route::get('/auth/google/callback', [GoogleController::class, 'handleGoogleCallback']);
 Route::post('/logout', [GoogleController::class, 'logout'])->name('logout');
+Route::middleware(['auth'])->group(function () {
+
+    // 🔹 Halaman Riwayat Transaksi User (harus login)
+    Route::get('/user/transactions', [UserTransactionController::class, 'index'])
+        ->name('user.transactions');
+
+    // 🔹 Logout user (termasuk user Google)
+    Route::post('/logout', [GoogleController::class, 'logout'])->name('logout');
+});
 

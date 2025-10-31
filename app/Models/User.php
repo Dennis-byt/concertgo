@@ -22,12 +22,4 @@ class User extends Authenticatable
     'provider',
 ];
 
-
-    protected $hidden = ['PASSWORD'];
-
-    // Override getAuthPassword untuk pakai kolom PASSWORD (uppercase)
-    public function getAuthPassword()
-    {
-        return $this->PASSWORD;
-    }
 }
