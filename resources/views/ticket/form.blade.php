@@ -608,63 +608,70 @@ use Illuminate\Support\Facades\Auth;
       updateFormFields(totalQty);
     }
 
-    function updateFormFields(qty) {
-      const wrapper = document.getElementById('pengunjung-list');
-      const old = [];
-      wrapper.querySelectorAll('.visitor-entry').forEach((entry, i) => {
-        const nm = entry.querySelector('input[name="name[]"]')?.value || '';
-        const ph = entry.querySelector('input[name="phone[]"]')?.value || '';
-        old[i] = { name: nm, phone: ph };
-      });
+function updateFormFields(qty) {
+  const wrapper = document.getElementById('pengunjung-list');
+  const old = [];
+  wrapper.querySelectorAll('.visitor-entry').forEach((entry, i) => {
+    const nm = entry.querySelector('input[name="name[]"]')?.value || '';
+    const ph = entry.querySelector('input[name="phone[]"]')?.value || '';
+    old[i] = { name: nm, phone: ph };
+  });
 
-      wrapper.innerHTML = '';
-      savedValues = savedValues.slice(0, qty);
+  wrapper.innerHTML = '';
+  savedValues = savedValues.slice(0, qty);
 
-      for (let i = 0; i < qty; i++) {
-        const div = document.createElement('div');
-        div.className = 'visitor-entry fade-in';
-        div.dataset.index = i;
+  // ambil data tiket dari order
+  for (let i = 0; i < qty; i++) {
+    const ticketId = order[i];
+    const control = document.getElementById(`ticket-control-${ticketId}`);
+    const ticketName = control?.closest('.ticket-item')?.querySelector('.ticket-name')?.innerText || 'Tiket';
 
-        div.innerHTML = `
-          <button type="button" class="btn-remove-visitor" title="Hapus pengunjung">
-            <i class="bi bi-trash"></i>
-          </button>
-          <div class="visitor-number">
-            <i class="bi bi-person-fill me-2"></i>Data Pengunjung ${i + 1}
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Nama Lengkap</label>
-            <input type="text" name="name[]" required class="form-control" placeholder="Nama sesuai KTP" />
-          </div>
-          <div>
-            <label class="form-label">No. Telepon</label>
-            <input type="text" name="phone[]" required class="form-control" placeholder="08xxxxxxxxxx" />
-          </div>`;
+    const div = document.createElement('div');
+    div.className = 'visitor-entry fade-in';
+    div.dataset.index = i;
 
-        wrapper.appendChild(div);
+    div.innerHTML = `
+      <button type="button" class="btn-remove-visitor" title="Hapus pengunjung">
+        <i class="bi bi-trash"></i>
+      </button>
+      <div class="visitor-number">
+        <i class="bi bi-person-fill me-2"></i>Data Pengunjung ${i + 1}
+        <span class="badge bg-orange-100 text-orange-800 ms-2">${ticketName}</span>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Nama Lengkap</label>
+        <input type="text" name="name[]" required class="form-control" placeholder="Nama sesuai KTP" />
+      </div>
+      <div>
+        <label class="form-label">No. Telepon</label>
+        <input type="text" name="phone[]" required class="form-control" placeholder="08xxxxxxxxxx" />
+      </div>`;
 
-        const nameInput = div.querySelector('input[name="name[]"]');
-        const phoneInput = div.querySelector('input[name="phone[]"]');
-        const trashBtn = div.querySelector('.btn-remove-visitor');
+    wrapper.appendChild(div);
 
-        if (old[i]) {
-          nameInput.value = old[i].name;
-          phoneInput.value = old[i].phone;
-          savedValues[i] = { name: old[i].name, phone: old[i].phone };
-        } else if (!savedValues[i]) {
-          savedValues[i] = { name: '', phone: '' };
-        }
+    const nameInput = div.querySelector('input[name="name[]"]');
+    const phoneInput = div.querySelector('input[name="phone[]"]');
+    const trashBtn = div.querySelector('.btn-remove-visitor');
 
-        const syncSaved = () => { savedValues[i] = { name: nameInput.value, phone: phoneInput.value }; };
-        nameInput.addEventListener('input', syncSaved);
-        phoneInput.addEventListener('input', syncSaved);
-
-        trashBtn.addEventListener('click', () => {
-          const idx = Number(div.dataset.index);
-          removePengunjung(idx);
-        });
-      }
+    if (old[i]) {
+      nameInput.value = old[i].name;
+      phoneInput.value = old[i].phone;
+      savedValues[i] = { name: old[i].name, phone: old[i].phone };
+    } else if (!savedValues[i]) {
+      savedValues[i] = { name: '', phone: '' };
     }
+
+    const syncSaved = () => { savedValues[i] = { name: nameInput.value, phone: phoneInput.value }; };
+    nameInput.addEventListener('input', syncSaved);
+    phoneInput.addEventListener('input', syncSaved);
+
+    trashBtn.addEventListener('click', () => {
+      const idx = Number(div.dataset.index);
+      removePengunjung(idx);
+    });
+  }
+}
+
 
     function removePengunjung(index) {
       index = Number(index);
