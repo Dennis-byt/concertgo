@@ -12,6 +12,7 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use App\Mail\TicketWithPDF;
 use App\Mail\MerchInvoiceWithPDF;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http; // ✅ Tambahan UNTUK WHATSAPP
 
 class WebhookController extends Controller
 {
@@ -74,6 +75,35 @@ class WebhookController extends Controller
     }
 
     /**
+     * ✅ FUNGSI KIRIM WHATSAPP VIA FONNTE
+     */
+    private function sendWhatsapp($target, $message)
+    {
+        $token = env('FONNTE_TOKEN');
+
+        if (!$token) {
+            Log::error('FONNTE_TOKEN belum diatur di .env');
+            return;
+        }
+
+        // Format nomor 08xxx → 628xxx
+        $target = preg_replace('/^0/', '62', $target);
+
+        $response = Http::withHeaders([
+            'Authorization' => $token
+        ])->post('https://api.fonnte.com/send', [
+            'target' => $target,
+            'message' => $message,
+        ]);
+
+        Log::info('WhatsApp sent', [
+            'target' => $target,
+            'response' => $response->json()
+        ]);
+    }
+
+
+    /**
      * 🔹 Callback handler untuk Midtrans
      */
     public function handleCallback(Request $request)
@@ -81,7 +111,6 @@ class WebhookController extends Controller
         $data = $request->all();
         Log::info('Midtrans Webhook Received:', $data);
 
-        // Verifikasi signature key (keamanan)
         $serverKey = config('midtrans.server_key');
         $expectedSignature = hash('sha512', 
             $data['order_id'] . $data['status_code'] . $data['gross_amount'] . $serverKey
@@ -99,16 +128,13 @@ class WebhookController extends Controller
             return response()->json(['message' => 'Invalid payload'], 400);
         }
 
-        // Contoh order_id: TRX-12-1738846342
         $transactionId = (int) str_replace('TRX-', '', explode('-', $orderId)[1] ?? 0);
 
-        // Cek apakah ini transaksi tiket
         $transaction = Transaction::find($transactionId);
         if ($transaction) {
             return $this->updateTicketTransaction($transaction, $transactionStatus);
         }
 
-        // Cek apakah ini transaksi merch
         $merch = TransactionMerch::find($transactionId);
         if ($merch) {
             return $this->updateMerchTransaction($merch, $transactionStatus);
@@ -121,81 +147,81 @@ class WebhookController extends Controller
     /**
      * 🔹 Update status transaksi Tiket
      */
-private function updateTicketTransaction($transaction, $status)
-{
-    try {
-        if (in_array($status, ['capture', 'settlement'])) {
-            // ✅ Pembayaran sukses
-            $transaction->update([
-                'payment_status' => 'paid',
-                'paid_time' => now(),
-            ]);
+    private function updateTicketTransaction($transaction, $status)
+    {
+        try {
+            if (in_array($status, ['capture', 'settlement'])) {
 
-            $this->generateTicketQRCode($transaction);
-            $this->sendTicketEmail($transaction);
-
-            Log::info('✅ Ticket transaction marked as PAID', [
-                'transaction_id' => $transaction->id,
-                'event_id' => $transaction->event_id,
-            ]);
-        } 
-        
-        elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
-            // ❌ Pembayaran gagal / expired
-            $transaction->update(['payment_status' => 'failed']);
-
-            Log::info('⚠️ Pembayaran gagal / expired, proses pengembalian stok...', [
-                'transaction_id' => $transaction->id,
-                'status' => $status,
-                'event_id' => $transaction->event_id,
-            ]);
-
-            // 🔁 Ambil semua tiket yang terkait dengan transaksi ini
-            $attendees = DB::table('ticket_attendees')
-                ->where('transaction_id', $transaction->id)
-                ->get();
-
-            $jumlahDikembalikan = 0;
-
-            foreach ($attendees as $attendee) {
-                DB::table('tickets')
-                    ->where('id', $attendee->ticket_id)
-                    ->increment('stock', 1);
-                $jumlahDikembalikan++;
-            }
-
-            if ($jumlahDikembalikan > 0) {
-                Log::info('🎟️ Stok tiket dikembalikan karena transaksi gagal/expired', [
-                    'transaction_id' => $transaction->id,
-                    'jumlah_tiket_dikembalikan' => $jumlahDikembalikan,
+                // ✅ Sukses bayar
+                $transaction->update([
+                    'payment_status' => 'paid',
+                    'paid_time' => now(),
                 ]);
-            } else {
-                Log::warning('⚠️ Tidak ditemukan tiket untuk dikembalikan', [
+
+                $this->generateTicketQRCode($transaction);
+                $this->sendTicketEmail($transaction);
+
+                // ✅ Ambil semua peserta + jenis tiket
+                $attendees = DB::table('ticket_attendees')
+                    ->join('tickets', 'ticket_attendees.ticket_id', '=', 'tickets.id')
+                    ->select('ticket_attendees.name', 'ticket_attendees.phone_number', 'tickets.name as ticket_name')
+                    ->where('ticket_attendees.transaction_id', $transaction->id)
+                    ->get();
+
+                // Nama Event
+                $eventTitle = DB::table('events')->where('id', $transaction->event_id)->value('title') ?? 'Event';
+
+                // ✅ Kirim WA ke tiap peserta
+                foreach ($attendees as $guest) {
+                    if (!$guest->phone_number) continue;
+
+                    // Format no. 08 → 62
+                    $phone = preg_replace('/^0/', '62', $guest->phone_number);
+
+                    $message =
+                        "*Tiket Berhasil ✅*\n\n" .
+                        "Halo *{$guest->name}*,\n" .
+                        "Terimakasih telah membeli tiket *{$eventTitle}*.\n\n" .
+                        "🎫 *Jenis Tiket:* {$guest->ticket_name}\n" .
+                        "📩 Tiket anda include dalam QR Code yang terkirim ke email:\n{$transaction->email}\n\n" .
+                        "Sampai jumpa di acara! 🎉";
+
+                    $this->sendWhatsapp($phone, $message);
+                }
+
+
+
+                Log::info('✅ Ticket transaction marked as PAID', [
                     'transaction_id' => $transaction->id,
                 ]);
             }
-        } 
-        
-        elseif ($status === 'pending') {
-            // ⏳ Menunggu pembayaran
-            $transaction->update(['payment_status' => 'pending']);
-            Log::info('🕒 Pembayaran pending', [
+
+            elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
+
+                $transaction->update(['payment_status' => 'failed']);
+
+                $attendees = DB::table('ticket_attendees')->where('transaction_id', $transaction->id)->get();
+                foreach ($attendees as $attendee) {
+                    DB::table('tickets')->where('id', $attendee->ticket_id)->increment('stock', 1);
+                }
+
+                Log::info('⚠️ Transaksi gagal, stok tiket dikembalikan');
+            }
+
+            elseif ($status === 'pending') {
+                $transaction->update(['payment_status' => 'pending']);
+            }
+
+            return response()->json(['message' => 'Ticket transaction updated'], 200);
+
+        } catch (\Exception $e) {
+            Log::error('❌ Error updating ticket transaction', [
+                'error' => $e->getMessage(),
                 'transaction_id' => $transaction->id,
-                'event_id' => $transaction->event_id,
             ]);
+            return response()->json(['message' => 'Error processing transaction'], 500);
         }
-
-        return response()->json(['message' => 'Ticket transaction updated'], 200);
-
-    } catch (\Exception $e) {
-        Log::error('❌ Error updating ticket transaction', [
-            'error' => $e->getMessage(),
-            'transaction_id' => $transaction->id,
-        ]);
-        return response()->json(['message' => 'Error processing transaction'], 500);
     }
-}
-
 
 
     /**
@@ -212,11 +238,11 @@ private function updateTicketTransaction($transaction, $status)
 
                 $this->generateMerchQRCode($merch);
                 $this->sendMerchEmail($merch);
-
-                Log::info('Merch transaction marked as PAID', ['transaction_merch_id' => $merch->id]);
-            } elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
+            } 
+            elseif (in_array($status, ['deny', 'cancel', 'expire'])) {
                 $merch->update(['payment_status' => 'failed']);
-            } elseif ($status === 'pending') {
+            } 
+            elseif ($status === 'pending') {
                 $merch->update(['payment_status' => 'pending']);
             }
 
@@ -237,9 +263,7 @@ private function updateTicketTransaction($transaction, $status)
     {
         try {
             Mail::to($transaction->email)->send(new TicketWithPDF($transaction));
-            Log::info('Ticket email sent successfully', [
-                'transaction_id' => $transaction->id
-            ]);
+            Log::info('Ticket email sent successfully', ['transaction_id' => $transaction->id]);
         } catch (\Exception $e) {
             Log::error('Failed to send ticket email', [
                 'error' => $e->getMessage(),
