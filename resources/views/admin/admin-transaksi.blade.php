@@ -24,8 +24,30 @@
     </div>
 
     {{-- Statistics Cards (Tanpa Total Uang Masuk) --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {{-- Total Paid --}}
+        <div class="glass-effect rounded-2xl p-6 hover-lift card-shadow-lg animate-fade-in-up">
+            <div class="flex items-center justify-between">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                        <div class="w-2 h-2 rounded-full bg-blue-500 badge-pulse"></div>
+                        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Uang Masuk</h3>
+                    </div>
+                    <p class="text-3xl font-extrabold text-gray-900 mb-1">
+                        Rp{{ number_format($totalPaidAmount, 0, ',', '.') }}
+                    </p>
+                    <p class="text-xs text-gray-500">Mengikuti filter</p>
+                </div>
+                <div class="gradient-blue w-16 h-16 flex items-center justify-center rounded-2xl shadow-lg transform rotate-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.592 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.592-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        {{-- Total Paid Transactions --}}
+
         <div class="glass-effect rounded-2xl p-6 hover-lift card-shadow-lg animate-fade-in-up" style="animation-delay: 0.1s">
             <div class="flex items-center justify-between">
                 <div class="flex-1">

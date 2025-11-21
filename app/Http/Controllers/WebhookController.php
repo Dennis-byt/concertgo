@@ -102,6 +102,39 @@ class WebhookController extends Controller
         ]);
     }
 
+        private function sendWhatsappPDF($target, $caption, $pdfPath)
+        {
+            $token = env('FONNTE_TOKEN');
+
+            if (!$token) {
+                Log::error('FONNTE_TOKEN belum diatur di .env');
+                return;
+            }
+
+            // Format nomor
+            $target = preg_replace('/^0/', '62', $target);
+
+            $response = Http::withHeaders([
+                'Authorization' => $token,
+            ])
+            ->attach(
+                'file_document',
+                file_get_contents($pdfPath),
+                basename($pdfPath)
+            )
+            ->post('https://api.fonnte.com/send', [
+                'target'  => $target,
+                'caption' => $caption,  // WAJIB — dan harus satu-satunya field teks
+            ]);
+
+            Log::info('WhatsApp PDF sent', [
+                'target' => $target,
+                'file'   => $pdfPath,
+                'response' => $response->json()
+            ]);
+        }
+
+
 
     /**
      * 🔹 Callback handler untuk Midtrans
@@ -173,23 +206,36 @@ class WebhookController extends Controller
 
                 // ✅ Kirim WA ke tiap peserta
                 foreach ($attendees as $guest) {
-                    if (!$guest->phone_number) continue;
+                if (!$guest->phone_number) continue;
 
-                    // Format no. 08 → 62
-                    $phone = preg_replace('/^0/', '62', $guest->phone_number);
+                $phone = preg_replace('/^0/', '62', $guest->phone_number);
 
-                    $message =
-                        "*Tiket Berhasil ✅*\n\n" .
-                        "Halo *{$guest->name}*,\n" .
-                        "Terimakasih telah membeli tiket *{$eventTitle}*.\n\n" .
-                        "🎫 *Jenis Tiket:* {$guest->ticket_name}\n" .
-                        "📩 Tiket anda include dalam QR Code yang terkirim ke email:\n{$transaction->email}\n\n" .
+                $message =
+                    "*Tiket Berhasil ✅*\n\n" .
+                    "Halo *{$guest->name}*,\n" .
+                    "Terimakasih telah membeli tiket *{$eventTitle}*.\n\n" .
+                    "🎫 *Jenis Tiket:* {$guest->ticket_name}\n" .
+                    "📩 Tiket anda juga kami kirim ke email:\n{$transaction->email}\n\n" .
+                    "File tiket (PDF) terlampir di pesan ini.\n" .
+                    "Sampai jumpa di acara! 🎉";
+
+                // PDF yang sudah otomatis tersimpan dari Mailable
+                $pdfPath = base_path('public_html/tickets/ticket_' . $transaction->kode_unik . '.pdf');
+
+                if (file_exists($pdfPath)) {
+                    // WA + PDF
+                    $pdfCaption =
+                        "*Tiket Berhasil Diunggah 🎫*\n\n" .
+                        "Berikut adalah tiket anda dalam bentuk PDF.\n" .
                         "Sampai jumpa di acara! 🎉";
 
+                    $this->sendWhatsappPDF($phone, $pdfCaption, $pdfPath);
+                } else {
+                    // fallback WA tanpa file
                     $this->sendWhatsapp($phone, $message);
+                    Log::warning("PDF tidak ditemukan: " . $pdfPath);
                 }
-
-
+            }
 
                 Log::info('✅ Ticket transaction marked as PAID', [
                     'transaction_id' => $transaction->id,

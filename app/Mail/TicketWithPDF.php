@@ -7,6 +7,8 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\File;
+
 
 class TicketWithPDF extends Mailable
 {
@@ -21,8 +23,19 @@ class TicketWithPDF extends Mailable
 
 public function build()
 {
-    // render view ke PDF dari views/admin/export-qr.blade.php
     $pdf = Pdf::loadView('admin.export-qr', ['guest' => $this->transaction]);
+
+    // === SIMPAN PDF ===
+    $pdfPath = base_path('public_html/tickets');
+    if (!File::exists($pdfPath)) {
+        File::makeDirectory($pdfPath, 0755, true);
+    }
+
+    $fileName = 'ticket_' . $this->transaction->kode_unik . '.pdf';
+    $fullPath = $pdfPath . '/' . $fileName;
+
+    // Save PDF fisik
+    $pdf->save($fullPath);
 
     return $this->subject('E-Ticket Anda: ' . ($this->transaction->event->title ?? 'Event'))
         ->markdown('emails.ticket', [
@@ -30,9 +43,11 @@ public function build()
             'event' => $this->transaction->event,
             'buyerName' => $this->transaction->attendees->first()->name ?? $this->transaction->email,
         ])
-        ->attachData($pdf->output(), 'ticket_' . $this->transaction->kode_unik . '.pdf', [
+        ->attach($fullPath, [
+            'as' => $fileName,
             'mime' => 'application/pdf',
         ]);
 }
+
 
 }

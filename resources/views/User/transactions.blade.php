@@ -312,7 +312,6 @@
           <!-- Card Footer -->
           <div class="card-footer-section">
             <div class="transaction-id">
-              <i class="bi bi-hash"></i> ID: {{ $trx->id }}
             </div>
             <a href="{{ route('ticket.success', ['id' => $trx->id]) }}" class="btn-detail">
               <i class="bi bi-receipt"></i>

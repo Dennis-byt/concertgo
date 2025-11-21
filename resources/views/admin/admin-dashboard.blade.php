@@ -25,28 +25,51 @@
     </div>
 
     {{-- Statistics Cards --}}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        {{-- Total Uang Masuk --}}
-        <div class="glass-effect rounded-2xl p-6 hover-lift card-shadow-lg animate-fade-in-up" style="animation-delay: 0.1s">
-            <div class="flex items-center justify-between">
-                <div class="flex-1"> 
-                    <div class="flex items-center gap-2 mb-2">
-                        <div class="w-2 h-2 rounded-full bg-blue-500 badge-pulse"></div>
-                        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Uang Masuk</h3>
-                    </div>
-                    <p class="text-3xl font-extrabold text-gray-900 mb-1">
-                        Rp{{ number_format($totalPaidAmount, 0, ',', '.') }}
-                    </p>
-                    <p class="text-xs text-gray-500">Dari pembayaran berhasil</p>
-                </div>
-                <div class="gradient-blue w-16 h-16 flex items-center justify-center rounded-2xl shadow-lg transform rotate-3">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.592 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.592-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
-            </div>
-        </div>
+    {{-- Ringkasan Event Berjalan --}}
+@if(isset($runningEvents) && $runningEvents->count() > 0)
+<div class="mb-10 animate-fade-in-up">
+    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M13 7H7v10h6m0 0h6V7h-6m6 0l-3-3m3 3l-3 3M7 7l3-3M7 7l3 3"/>
+        </svg>
+        Ringkasan Event Berjalan
+    </h3>
 
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        @foreach($runningEvents as $event)
+        <div class="glass-effect rounded-2xl p-6 hover-lift card-shadow-lg transition duration-300">
+            <h4 class="text-lg font-bold text-gray-900 mb-2">{{ $event->title }}</h4>
+
+            <p class="text-sm text-gray-500 mb-3">
+                {{ \Carbon\Carbon::parse($event->date)->translatedFormat('d F Y H:i') }}
+            </p>
+
+
+
+            <div class="flex justify-between items-center mb-3">
+                <span class="text-xs uppercase text-gray-500">Tiket Terjual</span>
+                <span class="text-xl font-bold text-gray-900">{{ number_format($event->tickets_sold ?? 0) }}</span>
+            </div>
+
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-xs uppercase text-gray-500">Pendapatan</span>
+                <span class="text-xl font-bold text-blue-600">
+                    Rp{{ number_format($event->revenue ?? 0, 0, ',', '.') }}
+                </span>
+            </div>
+
+            <a href="{{ route('admin.transaksi', ['event_id' => $event->id]) }}"
+               class="block text-center py-2 px-4 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">
+                Detail Transaksi
+            </a>
+        </div>
+        @endforeach
+    </div>
+</div>
+@endif
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {{-- Total Tiket Terjual --}}
         <div class="glass-effect rounded-2xl p-6 hover-lift card-shadow-lg animate-fade-in-up" style="animation-delay: 0.2s">
             <div class="flex items-center justify-between">
@@ -104,9 +127,8 @@
             </div>
         </div>
     </div>
-
     {{-- Charts Section --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+    <div class="grid grid-cols-1 gap-6 mb-8">
         {{-- Grafik Penjualan --}}
         <div class="glass-effect rounded-2xl p-6 card-shadow-lg animate-slide-in">
             <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -117,39 +139,8 @@
             </h3>
             <canvas id="salesChart"></canvas>
         </div>
-
-        {{-- Top 5 Events --}}
-        <div class="glass-effect rounded-2xl p-6 card-shadow-lg animate-slide-in" style="animation-delay: 0.1s">
-            <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                </svg>
-                Top 5 Event Terlaris
-            </h3>
-            <div class="space-y-3">
-                @forelse($topEvents as $index => $event)
-                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
-                                {{ $index + 1 }}
-                            </div>
-                            <div>
-                                <p class="font-semibold text-gray-900 text-sm">{{ $event->title }}</p>
-                                <p class="text-xs text-gray-500">{{ $event->transactions_count }} transaksi</p>
-                            </div>
-                        </div>
-                        <div class="text-right">
-                            <p class="font-bold text-blue-600 text-sm">Rp{{ number_format($event->transactions_sum_total_amount ?? 0, 0, ',', '.') }}</p>
-                        </div>
-                    </div>
-                @empty
-                    <div class="text-center py-8">
-                        <p class="text-gray-500">Belum ada data penjualan</p>
-                    </div>
-                @endforelse
-            </div>
-        </div>
     </div>
+
 
     {{-- Quick Actions --}}
     <div class="glass-effect rounded-2xl p-6 card-shadow-lg animate-fade-in-up">

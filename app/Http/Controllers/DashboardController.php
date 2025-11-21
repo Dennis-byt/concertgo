@@ -81,6 +81,22 @@ class DashboardController extends Controller
         // Top 5 event berdasarkan penjualan
         $topEvents = $this->getTopEvents();
 
+        
+        // Event yang sedang berjalan (misal: berdasarkan tanggal)
+// Event yang sedang atau akan berlangsung (berdasarkan kolom `date`)
+$runningEvents = Event::whereDate('date', '>=', now())
+    ->withCount(['transactions as tickets_sold' => function ($q) {
+        $q->where('payment_status', 'paid');
+    }])
+    ->withSum(['transactions as revenue' => function ($q) {
+        $q->where('payment_status', 'paid');
+    }], 'total_amount')
+    ->orderBy('date', 'asc')
+    ->get();
+
+
+
+
         return view('admin.admin-dashboard', compact(
             'totalPaidAmount',
             'totalPaidCount',
@@ -88,29 +104,37 @@ class DashboardController extends Controller
             'totalTicketsSold',
             'events',
             'salesChart',
-            'topEvents'
+            'topEvents',
+            'runningEvents' // ✅ kirim ke blade
         ));
+
     }
 
     // Halaman Transaksi - Daftar Transaksi
-    public function transaksi(Request $request)
-    {
-        $transactions = $this->getAllTransactionData($request);
+public function transaksi(Request $request)
+{
+    // Ambil data transaksi yang sudah terfilter
+    $transactions = $this->getAllTransactionData($request);
 
-        // Total count paid & unpaid untuk filter
-        $totalPaidCount = Transaction::where('payment_status', 'paid')->count();
-        $totalUnpaidCount = Transaction::where('payment_status', 'unpaid')->count();
+    // ✅ Hitung ulang total paid & unpaid berdasarkan transaksi yang sedang difilter
+    $totalPaidCount = $transactions->where('payment_status', 'paid')->count();
+    $totalUnpaidCount = $transactions->where('payment_status', 'unpaid')->count();
 
-        // Ambil semua event untuk dropdown
-        $events = Event::orderBy('title', 'asc')->get();
+    // ✅ Total uang masuk mengikuti filter (hanya paid)
+    $totalPaidAmount = $transactions->where('payment_status', 'paid')->sum('total_amount');
 
-        return view('admin.admin-transaksi', compact(
-            'transactions',
-            'events',
-            'totalPaidCount',
-            'totalUnpaidCount'
-        ));
-    }
+    // Ambil semua event untuk dropdown
+    $events = Event::orderBy('title', 'asc')->get();
+
+    return view('admin.admin-transaksi', compact(
+        'transactions',
+        'events',
+        'totalPaidCount',
+        'totalUnpaidCount',
+        'totalPaidAmount' // ← Jangan lupa dikirim ke view
+    ));
+}
+
 
     public function getAllTransactionData(Request $request)
     {
