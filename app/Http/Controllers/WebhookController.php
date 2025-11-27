@@ -102,38 +102,84 @@ class WebhookController extends Controller
         ]);
     }
 
-        private function sendWhatsappPDF($target, $caption, $pdfPath)
-        {
-            $token = env('FONNTE_TOKEN');
 
-            if (!$token) {
-                Log::error('FONNTE_TOKEN belum diatur di .env');
-                return;
-            }
+// private function sendWhatsappPDF($target, $caption, $pdfPath)
+// {
+//     $token = env('FONNTE_TOKEN');
 
-            // Format nomor
-            $target = preg_replace('/^0/', '62', $target);
+//     if (!$token) {
+//         Log::error('FONNTE_TOKEN belum diatur di .env');
+//         return;
+//     }
 
-            $response = Http::withHeaders([
-                'Authorization' => $token,
-            ])
-            ->attach(
-                'file_document',
-                file_get_contents($pdfPath),
-                basename($pdfPath)
-            )
-            ->post('https://api.fonnte.com/send', [
-                'target'  => $target,
-                'caption' => $caption,  // WAJIB — dan harus satu-satunya field teks
-            ]);
+//     // Format nomor
+//     $target = preg_replace('/[^0-9]/', '', $target);
+//     if (!str_starts_with($target, '62')) {
+//         $target = '62' . ltrim($target, '0');
+//     }
 
-            Log::info('WhatsApp PDF sent', [
-                'target' => $target,
-                'file'   => $pdfPath,
-                'response' => $response->json()
-            ]);
-        }
+//     // Cek file exists
+//     if (!file_exists($pdfPath)) {
+//         Log::error('PDF file not found', ['path' => $pdfPath]);
+//         return;
+//     }
 
+//     // ❗ FIX PALING PENTING
+//     // Ubah backslash Windows menjadi forward slash
+//     $normalizedPath = str_replace('\\', '/', $pdfPath);
+
+//     try {
+//         $curl = curl_init();
+
+//         curl_setopt_array($curl, [
+//             CURLOPT_URL => 'https://api.fonnte.com/send',
+//             CURLOPT_RETURNTRANSFER => true,
+//             CURLOPT_ENCODING => '',
+//             CURLOPT_MAXREDIRS => 10,
+//             CURLOPT_TIMEOUT => 30,
+//             CURLOPT_FOLLOWLOCATION => true,
+//             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+//             CURLOPT_CUSTOMREQUEST => 'POST',
+//             CURLOPT_POSTFIELDS => [
+//                 'target' => $target,
+//                 'message' => $caption,
+
+//                 // ❗ WAJIB — gunakan normalizedPath, BUKAN realpath()
+//                 'file' => new \CURLFile($normalizedPath),
+
+//                 'filename' => basename($normalizedPath),
+//                 'countryCode' => '62',
+//             ],
+//             CURLOPT_HTTPHEADER => [
+//                 'Authorization: ' . $token
+//             ],
+//         ]);
+
+//         $response = curl_exec($curl);
+//         $httpCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+//         $curlError = curl_error($curl);
+        
+//         curl_close($curl);
+
+//         $result = json_decode($response, true);
+
+//         Log::info('WhatsApp PDF sent via cURL FIXED', [
+//             'target' => $target,
+//             'file' => basename($normalizedPath),
+//             'normalized_path' => $normalizedPath,
+//             'http_code' => $httpCode,
+//             'response' => $result,
+//             'curl_error' => $curlError ?: 'none'
+//         ]);
+
+//     } catch (\Exception $e) {
+//         Log::error('Exception sending WhatsApp PDF', [
+//             'error' => $e->getMessage(),
+//             'target' => $target,
+//             'file' => $pdfPath
+//         ]);
+//     }
+// }
 
 
     /**
@@ -216,25 +262,36 @@ class WebhookController extends Controller
                     "Terimakasih telah membeli tiket *{$eventTitle}*.\n\n" .
                     "🎫 *Jenis Tiket:* {$guest->ticket_name}\n" .
                     "📩 Tiket anda juga kami kirim ke email:\n{$transaction->email}\n\n" .
-                    "File tiket (PDF) terlampir di pesan ini.\n" .
                     "Sampai jumpa di acara! 🎉";
 
+                $this->sendWhatsapp($phone, $message);
+
                 // PDF yang sudah otomatis tersimpan dari Mailable
-                $pdfPath = base_path('public_html/tickets/ticket_' . $transaction->kode_unik . '.pdf');
+                // $pdfPath = base_path('public_html/tickets/ticket_' . $transaction->kode_unik . '.pdf');
 
-                if (file_exists($pdfPath)) {
-                    // WA + PDF
-                    $pdfCaption =
-                        "*Tiket Berhasil Diunggah 🎫*\n\n" .
-                        "Berikut adalah tiket anda dalam bentuk PDF.\n" .
-                        "Sampai jumpa di acara! 🎉";
+                // if (file_exists($pdfPath)) {
 
-                    $this->sendWhatsappPDF($phone, $pdfCaption, $pdfPath);
-                } else {
-                    // fallback WA tanpa file
-                    $this->sendWhatsapp($phone, $message);
-                    Log::warning("PDF tidak ditemukan: " . $pdfPath);
-                }
+                    // 1️⃣ Kirim pesan utama dulu
+
+
+                    // // 2️⃣ Tunggu sebentar agar WA siap menerima file
+                    // sleep(5);
+
+                    // // 3️⃣ Kirim PDF
+                    // $pdfCaption =
+                    //     "*Tiket Berhasil Diunggah 🎫*\n\n" .
+                    //     "Berikut adalah tiket Anda dalam bentuk PDF.\n" .
+                    //     "Sampai jumpa di acara! 🎉";
+
+                    // $this->sendWhatsappPDF($phone, $pdfCaption, $pdfPath);
+
+                // } else {
+
+                //     // fallback
+                //     $this->sendWhatsapp($phone, $message);
+                //     Log::warning("PDF tidak ditemukan: " . $pdfPath);
+                // }
+
             }
 
                 Log::info('✅ Ticket transaction marked as PAID', [

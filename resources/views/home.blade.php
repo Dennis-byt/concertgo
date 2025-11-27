@@ -34,6 +34,9 @@
   <!-- 🔹 Grid Event Card - Compact Style Like Yesplis -->
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-5">
     @forelse($events as $event)
+      @if(\Carbon\Carbon::parse($event->date)->lt(\Carbon\Carbon::today()))
+        @continue
+      @endif
       <div class="event-card bg-white rounded shadow-sm hover:shadow-lg w-full flex flex-col overflow-hidden transition duration-300 border border-gray-100"
            data-aos="fade-up" data-aos-delay="{{ $loop->index * 50 }}">
 
